@@ -1,0 +1,128 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api } from '../api'
+import type { AppNotification, CareTicket, PersonalInfo, Student, StudentRequest } from '../data/types'
+
+interface Store {
+  ready: boolean
+  authed: boolean
+  login: () => void
+  logout: () => void
+  student?: Student
+  personal?: PersonalInfo
+  requests: StudentRequest[]
+  notifications: AppNotification[]
+  tickets: CareTicket[]
+  unread: { general: number; care: number }
+  createRequest: (serviceId: number, serviceName: string, answers: Record<string, string>) => Promise<StudentRequest>
+  rateRequest: (id: number, stars: number) => void
+  markRead: (kind?: AppNotification['kind']) => void
+  sendMessage: (ticketId: number, text: string) => void
+  createTicket: (subject: string, category: string, text: string) => Promise<CareTicket>
+  rateTicket: (id: number, stars: number) => void
+  resetDemo: () => void
+}
+
+const Ctx = createContext<Store | null>(null)
+const AUTH = 'yosr-demo-auth'
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [authed, setAuthed] = useState(() => {
+    try {
+      return localStorage.getItem(AUTH) === '1'
+    } catch {
+      return false
+    }
+  })
+  const [ready, setReady] = useState(false)
+  const [student, setStudent] = useState<Student>()
+  const [personal, setPersonal] = useState<PersonalInfo>()
+  const [requests, setRequests] = useState<StudentRequest[]>([])
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [tickets, setTickets] = useState<CareTicket[]>([])
+
+  const refresh = useCallback(async () => {
+    const [s, p, r, n, t] = await Promise.all([api.me(), api.personal(), api.requests(), api.notifications(), api.tickets()])
+    setStudent(s)
+    setPersonal(p)
+    setRequests(r)
+    setNotifications(n)
+    setTickets(t)
+    setReady(true)
+  }, [])
+
+  useEffect(() => {
+    if (authed) refresh()
+  }, [authed, refresh])
+
+  const value = useMemo<Store>(
+    () => ({
+      ready,
+      authed,
+      login: () => {
+        try {
+          localStorage.setItem(AUTH, '1')
+        } catch {
+          /* ignore */
+        }
+        setAuthed(true)
+      },
+      logout: () => {
+        try {
+          localStorage.removeItem(AUTH)
+        } catch {
+          /* ignore */
+        }
+        setAuthed(false)
+        setReady(false)
+      },
+      student,
+      personal,
+      requests,
+      notifications,
+      tickets,
+      unread: {
+        general: notifications.filter((n) => !n.read && n.kind === 'general').length,
+        care: notifications.filter((n) => !n.read && n.kind === 'care').length,
+      },
+      async createRequest(serviceId, serviceName, answers) {
+        const req = await api.createRequest(serviceId, serviceName, answers)
+        setRequests(await api.requests())
+        setNotifications(await api.notifications())
+        return req
+      },
+      rateRequest(id, stars) {
+        setRequests((rs) => rs.map((r) => (r.id === id ? { ...r, rating: stars } : r)))
+        api.rateRequest(id, stars)
+      },
+      markRead(kind) {
+        setNotifications((ns) => ns.map((n) => (!kind || n.kind === kind ? { ...n, read: true } : n)))
+        api.markRead(kind)
+      },
+      sendMessage(ticketId, text) {
+        api.sendMessage(ticketId, text).then((t) => setTickets((ts) => ts.map((x) => (x.id === t.id ? t : x))))
+      },
+      async createTicket(subject, category, text) {
+        const t = await api.createTicket(subject, category, text)
+        setTickets(await api.tickets())
+        return t
+      },
+      rateTicket(id, stars) {
+        setTickets((ts) => ts.map((t) => (t.id === id ? { ...t, rating: stars } : t)))
+        api.rateTicket(id, stars)
+      },
+      resetDemo() {
+        api.reset()
+        refresh()
+      },
+    }),
+    [ready, authed, student, personal, requests, notifications, tickets, refresh],
+  )
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export function useStore() {
+  const v = useContext(Ctx)
+  if (!v) throw new Error('useStore outside provider')
+  return v
+}

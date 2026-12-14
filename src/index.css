@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+/* Design tokens taken from the Figma prototype (YOSR | KSU1447) */
+@theme {
+  --font-sans: 'Alexandria Variable', 'Alexandria', system-ui, sans-serif;
+
+  --color-ksu: #0087c1;
+  --color-ksu-600: #0076a9;
+  --color-ksu-700: #006a99;
+  --color-ksu-50: #e6f4fa;
+  --color-ksu-100: #cce8f4;
+  --color-accent: #2563eb;
+  --color-ok: #00bf4f;
+  --color-ok-600: #00a845;
+  --color-ok-50: #e5f8ed;
+  --color-bad: #c00000;
+  --color-bad-50: #fbe6e6;
+  --color-warn: #e8a100;
+  --color-warn-50: #fdf5e1;
+  --color-canvas: #ececef;
+  --color-surface: #f9f9fb;
+  --color-ink: #10202b;
+  --color-muted: #6b7682;
+
+  --radius-pill: 2.25rem;
+  --shadow-soft: 0 1px 2px rgb(16 32 43 / 0.04), 0 8px 24px -12px rgb(16 32 43 / 0.18);
+  --shadow-lift: 0 10px 30px -10px rgb(0 135 193 / 0.45);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    min-height: 100dvh;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--color-ksu) 55%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "يُسر · نموذج تجريبي",
+  "short_name": "يُسر",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ECECEF",
+  "theme_color": "#0087C1",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
