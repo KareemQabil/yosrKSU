@@ -1,10 +1,10 @@
 import { motion } from 'motion/react'
-import { BookOpen, Check, ChevronLeft, Info, Lock, Paperclip, Plane, Search, Utensils } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, Info, Lock, Paperclip, Plane, Search, Utensils } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Btn, Card, cx, PageTitle, Sheet } from '../components/ui'
+import { Btn, Card, ChoiceChips, cx, PageTitle, Sheet } from '../components/ui'
 import { categories, serviceById, services } from '../data/services'
-import type { Service, ServiceCategory, StudentRequest } from '../data/types'
+import type { FormField, Service, ServiceCategory, StudentRequest } from '../data/types'
 import { isOpen } from '../lib/format'
 import { useStore } from '../lib/store'
 
@@ -36,12 +36,25 @@ export default function NewRequest() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const filtered = useMemo(
-    () => services.filter((s) => (cat === 'all' || s.category === cat) && (!q.trim() || s.name.includes(q.trim()))),
-    [cat, q],
-  )
+  // move focus to the new step's heading
+  useEffect(() => {
+    document.getElementById('page-title')?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0 })
+  }, [active, done])
 
-  if (done) return <Success r={done} onAnother={() => { setDone(null); setActive(null); setParams({}) }} />
+  const filtered = useMemo(() => services.filter((s) => (cat === 'all' || s.category === cat) && (!q.trim() || s.name.includes(q.trim()))), [cat, q])
+
+  if (done)
+    return (
+      <Success
+        r={done}
+        onAnother={() => {
+          setDone(null)
+          setActive(null)
+          setParams({})
+        }}
+      />
+    )
 
   if (active)
     return (
@@ -54,54 +67,75 @@ export default function NewRequest() {
     )
 
   return (
-    <div>
+    <div className="mx-auto max-w-3xl">
       <PageTitle title="طلب جديد" subtitle="اختر الخدمة التي تحتاجها" />
 
-      <label className="flex h-13 items-center gap-2 rounded-full bg-white px-5 shadow-soft">
-        <Search size={20} className="text-muted" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن خدمة… مثال: تأشيرة" className="h-full flex-1 bg-transparent outline-none placeholder:text-muted/70" />
-      </label>
+      <div className="flex h-13 items-center gap-2 rounded-full bg-card px-5 shadow-soft focus-within:ring-2 focus-within:ring-accent-ink">
+        <Search size={20} className="shrink-0 text-muted" aria-hidden />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="ابحث عن خدمة"
+          placeholder="ابحث عن خدمة… مثال: تأشيرة"
+          className="h-full min-w-0 flex-1 bg-transparent outline-none"
+        />
+      </div>
 
-      <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
+      <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1" role="group" aria-label="تصنيف الخدمات">
         {(['all', 'visa', 'support', 'activities'] as const).map((c) => (
           <button
             key={c}
             onClick={() => setCat(c)}
-            className={cx('shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition', cat === c ? 'bg-ksu text-white' : 'bg-white text-ink/70 shadow-soft')}
+            aria-pressed={cat === c}
+            className={cx('min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition', cat === c ? 'bg-ksu text-white' : 'bg-card text-ink/75 shadow-soft hover:text-ink')}
           >
             {c === 'all' ? 'الكل' : categories[c].title}
           </button>
         ))}
       </div>
 
-      <div className="mt-5 space-y-6">
+      <div className="mt-6 space-y-7">
         {(Object.keys(categories) as ServiceCategory[]).map((c) => {
           const items = filtered.filter((s) => s.category === c)
           if (!items.length) return null
           return (
-            <section key={c}>
-              <div className="mb-2 flex items-center gap-2 px-1">
-                <span className="grid size-8 place-items-center rounded-full bg-ksu-50 text-ksu">{catIcon[c]}</span>
-                <h2 className="font-bold">{categories[c].title}</h2>
+            <section key={c} aria-labelledby={`cat-${c}`}>
+              <div className="mb-3 flex items-center gap-2 px-1">
+                <span className="grid size-9 place-items-center rounded-full bg-ksu-50 text-ksu-ink" aria-hidden>
+                  {catIcon[c]}
+                </span>
+                <h2 id={`cat-${c}`} className="font-bold">
+                  {categories[c].title}
+                </h2>
               </div>
-              <Card className="divide-y divide-black/5 overflow-hidden">
+              <Card as="ul" className="divide-y divide-ink/5 overflow-hidden">
                 {items.map((s) => (
-                  <button key={s.id} onClick={() => choose(s)} className="flex w-full items-center gap-3 px-5 py-4 text-start transition hover:bg-ksu-50/50 active:bg-ksu-50">
-                    <div className="min-w-0 flex-1">
-                      <div className={cx('font-semibold', s.blockedReason && 'text-ink/45')}>{s.name}</div>
-                      <div className="mt-0.5 text-xs text-muted">
-                        {s.blockedReason ? 'غير متاحة لحسابك' : s.eta ? `المدة المتوقعة: ${s.eta}` : 'متاحة'}
-                        {s.paid && ' · باشتراك'}
-                      </div>
-                    </div>
-                    {s.blockedReason ? <Lock size={18} className="text-muted" /> : <ChevronLeft size={18} className="text-muted" />}
-                  </button>
+                  <li key={s.id}>
+                    <button
+                      onClick={() => choose(s)}
+                      className="flex min-h-16 w-full items-center gap-3 px-5 py-3.5 text-start transition hover:bg-ksu-50/60 focus-visible:rounded-none focus-visible:outline-offset-[-3px] active:bg-ksu-50"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className={cx('block font-semibold', s.blockedReason && 'text-muted')}>{s.name}</span>
+                        <span className="mt-0.5 block text-xs text-muted">
+                          {s.blockedReason ? 'غير متاحة لحسابك' : s.eta ? `المدة المتوقعة: ${s.eta}` : 'متاحة'}
+                          {s.paid && ' · باشتراك'}
+                        </span>
+                      </span>
+                      {s.blockedReason ? <Lock size={18} className="text-muted" aria-label="مقفلة" /> : <ChevronLeft size={18} className="text-muted" aria-hidden />}
+                    </button>
+                  </li>
                 ))}
               </Card>
             </section>
           )
         })}
-        {filtered.length === 0 && <p className="py-10 text-center text-muted">لا توجد خدمة بهذا الاسم</p>}
+        {filtered.length === 0 && (
+          <p className="py-10 text-center text-muted" role="status">
+            لا توجد خدمة بهذا الاسم
+          </p>
+        )}
       </div>
 
       <Sheet open={!!termsFor} onClose={() => setTermsFor(null)} title={termsFor?.name}>
@@ -119,14 +153,14 @@ export default function NewRequest() {
       <Sheet open={!!blocked} onClose={() => setBlocked(null)} title="الخدمة غير متاحة">
         {blocked && (
           <div className="space-y-4 pb-4">
-            <div className="flex gap-3 rounded-3xl bg-black/5 p-4">
-              <Lock className="shrink-0 text-muted" />
+            <div className="flex gap-3 rounded-3xl bg-ink/5 p-4">
+              <Lock className="shrink-0 text-muted" aria-hidden />
               <div>
                 <div className="font-bold">{blocked.name}</div>
-                <p className="mt-1 text-sm leading-relaxed text-ink/75">{blocked.blockedReason}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink/80">{blocked.blockedReason}</p>
               </div>
             </div>
-            <Link to="/care" className="block text-center text-sm font-bold text-ksu">
+            <Link to="/care" className="flex min-h-11 items-center justify-center text-sm font-bold text-ksu-ink underline-offset-4 hover:underline">
               تعتقد أن هذا خطأ؟ تواصل مع العناية بالمستفيدين
             </Link>
           </div>
@@ -138,56 +172,110 @@ export default function NewRequest() {
 
 function TermsBody({ service, onAccept }: { service: Service; onAccept: () => void }) {
   const [ok, setOk] = useState(false)
+  const [tried, setTried] = useState(false)
   return (
     <div className="space-y-4 pb-4">
-      <div className="flex items-center gap-2 text-sm font-bold text-ksu">
-        <Info size={18} /> شروط ووصف الخدمة
+      <div className="flex items-center gap-2 text-sm font-bold text-ksu-ink">
+        <Info size={18} aria-hidden /> شروط ووصف الخدمة
       </div>
-      <div className="rounded-3xl bg-white p-4 text-[15px] leading-loose whitespace-pre-line shadow-soft">{service.terms}</div>
-      <label className="flex cursor-pointer items-center gap-3 rounded-full bg-ksu-50 px-4 py-3 text-sm font-semibold">
-        <span className={cx('grid size-6 shrink-0 place-items-center rounded-md border-2 transition', ok ? 'border-ksu bg-ksu text-white' : 'border-ksu/40 bg-white')}>
+      <div className="rounded-3xl bg-card p-5 text-[15px] leading-loose whitespace-pre-line shadow-soft">{service.terms}</div>
+      <label
+        className={cx(
+          'flex min-h-13 items-center gap-3 rounded-full px-4 text-sm font-semibold focus-within:ring-2 focus-within:ring-accent-ink',
+          tried && !ok ? 'bg-bad-50 text-bad-ink' : 'bg-ksu-50',
+        )}
+      >
+        <input type="checkbox" className="peer sr-only" checked={ok} onChange={(e) => setOk(e.target.checked)} />
+        <span className={cx('grid size-6 shrink-0 place-items-center rounded-md border-2 transition', ok ? 'border-ksu bg-ksu text-white' : 'border-ksu/50 bg-card')} aria-hidden>
           {ok && <Check size={16} strokeWidth={3} />}
         </span>
-        <input type="checkbox" className="sr-only" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-        قرأت الشروط وأوافق عليها
+        <span className="text-ink">قرأت الشروط وأوافق عليها</span>
       </label>
-      <Btn className="w-full" disabled={!ok} onClick={onAccept}>
+      {tried && !ok && (
+        <p className="px-2 text-sm text-bad-ink" role="alert">
+          يلزم الموافقة على الشروط للمتابعة
+        </p>
+      )}
+      <Btn className="w-full" onClick={() => (ok ? onAccept() : setTried(true))}>
         متابعة للتقديم
       </Btn>
     </div>
   )
 }
 
-function RequestForm({
-  service,
-  duplicate,
-  onBack,
-  onSubmit,
-}: {
-  service: Service
-  duplicate?: StudentRequest
-  onBack: () => void
-  onSubmit: (a: Record<string, string>) => Promise<void>
-}) {
-  const [answers, setAnswers] = useState<Record<string, string>>({})
-  const [busy, setBusy] = useState(false)
-  const missing = service.fields.filter((f) => f.required && !answers[f.key])
-  const set = (k: string, v: string) => setAnswers((a) => ({ ...a, [k]: v }))
-  const input = 'h-13 w-full rounded-2xl border-2 border-ksu/25 bg-white px-4 outline-none transition focus:border-ksu'
+function Field({ f, value, error, onChange }: { f: FormField; value?: string; error?: string; onChange: (v: string) => void }) {
+  const id = useId()
+  const errId = `${id}-err`
+  const hintId = `${id}-hint`
+  const describedBy = [error && errId, f.hint && hintId].filter(Boolean).join(' ') || undefined
+  const input = cx(
+    'min-h-13 w-full rounded-2xl border-2 bg-card px-4 outline-none transition focus:border-ksu focus:ring-4 focus:ring-ksu/15',
+    error ? 'border-bad-ink/70' : 'border-ink/15',
+  )
+  const common = { id, 'aria-required': f.required || undefined, 'aria-invalid': !!error || undefined, 'aria-describedby': describedBy }
 
   return (
-    <div>
-      <button onClick={onBack} className="mb-2 text-sm font-semibold text-ksu">
-        ← تغيير الخدمة
+    <div data-field={f.key}>
+      <label className="mb-2 block text-sm font-bold" htmlFor={f.type === 'select' ? undefined : id} id={`${id}-label`}>
+        {f.label} {f.required ? <span className="text-bad-ink">*</span> : <span className="text-xs font-medium text-muted">(اختياري)</span>}
+      </label>
+      {f.type === 'textarea' ? (
+        <textarea {...common} rows={3} className={cx(input, 'py-3')} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+      ) : f.type === 'select' ? (
+        <ChoiceChips options={f.options!} value={value} onChange={onChange} labelledBy={`${id}-label`} invalid={!!error} describedBy={describedBy} />
+      ) : f.type === 'file' ? (
+        <label
+          className={cx(
+            'flex min-h-13 items-center gap-3 rounded-2xl border-2 border-dashed px-4 text-sm focus-within:ring-4 focus-within:ring-ksu/20',
+            error ? 'border-bad-ink/70 bg-bad-50' : 'border-ksu/40 bg-ksu-50/60 text-ksu-ink',
+          )}
+        >
+          <Paperclip size={18} aria-hidden />
+          <span className={cx('flex-1 truncate', value && 'font-semibold text-ink')}>{value || 'اختر ملفاً (PDF أو صورة، حتى 5MB)'}</span>
+          <input {...common} type="file" accept="image/*,.pdf" className="sr-only" onChange={(e) => onChange(e.target.files?.[0]?.name ?? '')} />
+        </label>
+      ) : (
+        <input {...common} type={f.type} className={input} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+      )}
+      {f.hint && (
+        <p id={hintId} className="mt-1.5 text-xs text-muted">
+          {f.hint}
+        </p>
+      )}
+      {error && (
+        <p id={errId} className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-bad-ink">
+          <CircleAlert size={14} aria-hidden /> {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function RequestForm({ service, duplicate, onBack, onSubmit }: { service: Service; duplicate?: StudentRequest; onBack: () => void; onSubmit: (a: Record<string, string>) => Promise<void> }) {
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [tried, setTried] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const missing = service.fields.filter((f) => f.required && !answers[f.key])
+  const set = (k: string, v: string) => setAnswers((a) => ({ ...a, [k]: v }))
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <button onClick={onBack} className="mb-3 inline-flex min-h-11 items-center gap-1 rounded-full pe-3 text-sm font-semibold text-ksu-ink">
+        <ChevronRight size={18} aria-hidden /> تغيير الخدمة
       </button>
-      <PageTitle title={service.name} subtitle={service.eta ? `المدة المتوقعة للرد: ${service.eta}` : undefined} />
+      <PageTitle back={false} title={service.name} subtitle={service.eta ? `المدة المتوقعة للرد: ${service.eta}` : undefined} />
 
       {duplicate && (
-        <div className="mb-4 flex gap-3 rounded-3xl border border-warn/30 bg-warn-50 p-4 text-sm">
-          <Info className="shrink-0 text-[#9a6b00]" size={20} />
+        <div className="mb-5 flex gap-3 rounded-3xl border border-warn/40 bg-warn-50 p-4 text-sm leading-relaxed" role="note">
+          <Info className="mt-0.5 shrink-0 text-warn-ink" size={20} aria-hidden />
           <div>
-            لديك طلب مماثل <b dir="ltr">#{duplicate.id}</b> قيد المتابعة. نأمل عدم تكرار الطلب إن كان لنفس الغرض.{' '}
-            <Link to={`/requests?open=${duplicate.id}`} className="font-bold text-ksu underline">
+            لديك طلب مماثل{' '}
+            <b dir="ltr" className="tabular-nums">
+              #{duplicate.id}
+            </b>{' '}
+            قيد المتابعة. نأمل عدم تكرار الطلب إن كان لنفس الغرض.{' '}
+            <Link to={`/requests?open=${duplicate.id}`} className="font-bold text-ksu-ink underline underline-offset-4">
               تابع طلبك السابق
             </Link>
           </div>
@@ -195,53 +283,36 @@ function RequestForm({
       )}
 
       <form
-        className="space-y-4"
+        ref={formRef}
+        noValidate
+        className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault()
-          if (missing.length) return
+          setTried(true)
+          if (missing.length) {
+            // focus the first invalid field
+            const el = formRef.current?.querySelector<HTMLElement>(`[data-field="${missing[0].key}"] input, [data-field="${missing[0].key}"] textarea, [data-field="${missing[0].key}"] [role=radio]`)
+            el?.focus()
+            return
+          }
           setBusy(true)
           await onSubmit(answers)
         }}
       >
-        <Card className="space-y-5 p-5">
+        <Card className="space-y-6 p-5 sm:p-6">
           {service.fields.map((f) => (
-            <div key={f.key}>
-              <label className="mb-2 block text-sm font-bold" htmlFor={f.key}>
-                {f.label} {f.required && <span className="text-bad">*</span>}
-              </label>
-              {f.type === 'textarea' ? (
-                <textarea id={f.key} rows={3} className={cx(input, 'h-auto py-3')} value={answers[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} />
-              ) : f.type === 'select' ? (
-                <div className="flex flex-wrap gap-2">
-                  {f.options!.map((o) => (
-                    <button
-                      type="button"
-                      key={o}
-                      onClick={() => set(f.key, o)}
-                      className={cx('rounded-full border-2 px-4 py-2 text-sm font-semibold transition', answers[f.key] === o ? 'border-ksu bg-ksu text-white' : 'border-ksu/25 bg-white')}
-                    >
-                      {o}
-                    </button>
-                  ))}
-                </div>
-              ) : f.type === 'file' ? (
-                <label className="flex h-13 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-ksu/35 bg-ksu-50/50 px-4 text-sm text-ksu-700">
-                  <Paperclip size={18} />
-                  <span className="flex-1 truncate">{answers[f.key] || 'اختر ملفاً (PDF أو صورة، حتى 5MB)'}</span>
-                  <input type="file" accept="image/*,.pdf" className="sr-only" onChange={(e) => set(f.key, e.target.files?.[0]?.name ?? '')} />
-                </label>
-              ) : (
-                <input id={f.key} type={f.type} className={input} value={answers[f.key] ?? ''} onChange={(e) => set(f.key, e.target.value)} />
-              )}
-              {f.hint && <p className="mt-1.5 text-xs text-muted">{f.hint}</p>}
-            </div>
+            <Field key={f.key} f={f} value={answers[f.key]} onChange={(v) => set(f.key, v)} error={tried && f.required && !answers[f.key] ? 'هذا الحقل مطلوب' : undefined} />
           ))}
         </Card>
 
-        <Btn tone="ok" type="submit" disabled={busy || missing.length > 0} className="h-15 w-full text-lg">
+        {tried && missing.length > 0 && (
+          <p className="text-center text-sm font-semibold text-bad-ink" role="alert">
+            أكمل الحقول المطلوبة ({missing.length})
+          </p>
+        )}
+        <Btn tone="ok" type="submit" disabled={busy} aria-busy={busy} className="min-h-15 w-full text-lg">
           {busy ? 'جارٍ الإرسال…' : 'إرسال الطلب'}
         </Btn>
-        {missing.length > 0 && <p className="text-center text-xs text-muted">أكمل الحقول المطلوبة ({missing.length})</p>}
       </form>
     </div>
   )
@@ -249,26 +320,29 @@ function RequestForm({
 
 function Success({ r, onAnother }: { r: StudentRequest; onAnother: () => void }) {
   return (
-    <div className="flex flex-col items-center pt-10 text-center">
+    <div className="flex flex-col items-center pt-8 text-center">
       <motion.div
         initial={{ scale: 0.4, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', bounce: 0.5 }}
-        className="grid size-28 place-items-center rounded-full bg-ok text-white shadow-[0_20px_40px_-14px_rgb(0_191_79/0.7)]"
+        className="grid size-28 place-items-center rounded-full bg-ok text-white shadow-ok"
+        aria-hidden
       >
         <Check size={60} strokeWidth={3} />
       </motion.div>
-      <h1 className="mt-8 text-2xl font-bold">تم إرسال طلبك بنجاح</h1>
+      <h1 id="page-title" tabIndex={-1} className="mt-8 text-2xl font-bold outline-none">
+        تم إرسال طلبك بنجاح
+      </h1>
       <p className="mt-2 text-muted">{r.serviceName}</p>
-      <div className="mt-4 rounded-full bg-white px-5 py-2 font-bold shadow-soft" dir="ltr">
+      <div className="mt-4 rounded-full bg-card px-5 py-2 font-bold tabular-nums shadow-soft" dir="ltr">
         #{r.id}
       </div>
       <p className="mt-4 max-w-xs text-sm text-muted">سيصلك إشعار عند تحديث حالة الطلب.</p>
       <div className="mt-10 flex w-full max-w-sm flex-col gap-3">
-        <Link to={`/requests?open=${r.id}`} className="flex h-13 items-center justify-center rounded-pill bg-ksu font-bold text-white shadow-lift">
+        <Link to={`/requests?open=${r.id}`} className="flex min-h-13 items-center justify-center rounded-pill bg-ksu font-bold text-white shadow-lift">
           متابعة الطلب
         </Link>
-        <button onClick={onAnother} className="h-13 rounded-pill bg-black/5 font-bold">
+        <button onClick={onAnother} className="min-h-13 rounded-pill bg-ink/5 font-bold hover:bg-ink/10">
           تقديم طلب آخر
         </button>
       </div>

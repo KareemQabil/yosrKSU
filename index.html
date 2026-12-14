@@ -3,7 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0087C1" />
+    <meta name="theme-color" content="#ececef" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Apply the saved theme before first paint (no flash)
+      ;(function () {
+        try {
+          var m = localStorage.getItem('yosr-theme') || 'system'
+          var dark = m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) document.documentElement.classList.add('dark')
+          document.querySelector('meta[name=theme-color]').content = dark ? '#0b1116' : '#ececef'
+        } catch (e) {}
+      })()
+    </script>
     <meta name="description" content="نموذج أولي (غير رسمي) لإعادة تصميم منصة يُسر لخدمات الطلبة الدوليين" />
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />

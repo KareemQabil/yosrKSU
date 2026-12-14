@@ -1,15 +1,17 @@
 import { CheckCircle2, ChevronLeft, CreditCard, Inbox, Plus, RotateCcw, Search, UserRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Btn, Card, cx, EmptyState, PageTitle, Segmented, Sheet, Stars, StatusBadge } from '../components/ui'
+import { Btn, Card, cx, EmptyState, PageTitle, Segmented, Sheet, Stars, StatusBadge, tones } from '../components/ui'
 import { serviceById } from '../data/services'
 import type { StudentRequest } from '../data/types'
 import { fmtDate, fmtTime, isOpen, statusMeta } from '../lib/format'
 import { useStore } from '../lib/store'
+import { useToast } from '../lib/toast'
 
 type Tab = 'open' | 'approved' | 'rejected' | 'all'
 
-const stripe = { ksu: 'bg-ksu', ok: 'bg-ok', bad: 'bg-bad', warn: 'bg-warn', muted: 'bg-black/20' }
+const stripe = { ksu: 'bg-ksu', ok: 'bg-ok', bad: 'bg-bad', warn: 'bg-warn', muted: 'bg-ink/20' }
+const tabLabels: Record<Tab, string> = { open: 'متابعة', approved: 'المعتمدة', rejected: 'المرفوضة', all: 'الكل' }
 
 export default function Requests() {
   const { requests } = useStore()
@@ -18,7 +20,7 @@ export default function Requests() {
   const openId = Number(params.get('open')) || null
   const [q, setQ] = useState('')
 
-  const counts = {
+  const counts: Record<Tab, number> = {
     open: requests.filter((r) => isOpen(r.status)).length,
     approved: requests.filter((r) => r.status === 'approved').length,
     rejected: requests.filter((r) => r.status === 'rejected').length,
@@ -30,7 +32,8 @@ export default function Requests() {
     if (tab === 'open') l = l.filter((r) => isOpen(r.status))
     if (tab === 'approved') l = l.filter((r) => r.status === 'approved')
     if (tab === 'rejected') l = l.filter((r) => r.status === 'rejected')
-    if (q.trim()) l = l.filter((r) => r.serviceName.includes(q.trim()) || String(r.id).includes(q.trim()))
+    const s = q.trim()
+    if (s) l = l.filter((r) => r.serviceName.includes(s) || String(r.id).includes(s))
     return l
   }, [requests, tab, q])
 
@@ -48,34 +51,44 @@ export default function Requests() {
         title="طلباتي"
         subtitle={`${requests.length} طلب منذ الالتحاق`}
         action={
-          <Link to="/new" className="inline-flex items-center gap-1 rounded-full bg-ok px-4 py-2.5 text-sm font-bold text-white">
-            <Plus size={18} strokeWidth={3} /> طلب جديد
+          <Link to="/new" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-ok px-4 text-sm font-bold text-white hover:bg-ok-600">
+            <Plus size={18} strokeWidth={3} aria-hidden /> طلب جديد
           </Link>
         }
       />
 
       <Segmented<Tab>
+        label="تصفية الطلبات"
         value={tab}
         onChange={(v) => set('tab', v)}
-        items={[
-          { value: 'open', label: 'متابعة', count: counts.open },
-          { value: 'approved', label: 'المعتمدة', count: counts.approved },
-          { value: 'rejected', label: 'المرفوضة', count: counts.rejected },
-          { value: 'all', label: 'الكل', count: counts.all },
-        ]}
+        items={(Object.keys(tabLabels) as Tab[]).map((t) => ({ value: t, label: tabLabels[t], count: counts[t] }))}
       />
 
-      <label className="mt-4 flex h-12 items-center gap-2 rounded-full bg-white px-4 shadow-soft">
-        <Search size={18} className="text-muted" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم الخدمة أو رقم الطلب" className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-muted/70" />
-      </label>
-
-      <div className="mt-4 grid gap-3 lg:grid-cols-2">
-        {list.map((r) => (
-          <RequestCard key={r.id} r={r} onOpen={() => set('open', String(r.id))} />
-        ))}
+      <div className="mt-4 flex h-12 items-center gap-2 rounded-full bg-card px-4 shadow-soft focus-within:ring-2 focus-within:ring-accent-ink">
+        <Search size={18} className="shrink-0 text-muted" aria-hidden />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="بحث في الطلبات"
+          placeholder="ابحث باسم الخدمة أو رقم الطلب"
+          className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none"
+        />
       </div>
-      {list.length === 0 && (
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {list.length} طلب
+      </p>
+
+      {list.length > 0 ? (
+        <ul className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {list.map((r) => (
+            <li key={r.id} className="min-w-0">
+              <RequestCard r={r} onOpen={() => set('open', String(r.id))} />
+            </li>
+          ))}
+        </ul>
+      ) : (
         <div className="mt-4">
           <EmptyState
             icon={<Inbox size={28} />}
@@ -83,7 +96,7 @@ export default function Requests() {
             text={tab === 'open' && !q ? 'كل طلباتك منتهية. تقدر تقدّم طلب جديد في أي وقت.' : undefined}
             action={
               tab === 'open' && !q ? (
-                <Link to="/new" className="rounded-full bg-ok px-5 py-2.5 font-bold text-white">
+                <Link to="/new" className="inline-flex min-h-11 items-center rounded-full bg-ok px-6 font-bold text-white">
                   طلب جديد
                 </Link>
               ) : undefined
@@ -102,73 +115,81 @@ export default function Requests() {
 function RequestCard({ r, onOpen }: { r: StudentRequest; onOpen: () => void }) {
   const tone = statusMeta[r.status].tone
   return (
-    <button onClick={onOpen} className="relative flex w-full items-center gap-3 overflow-hidden rounded-3xl bg-white p-4 ps-5 text-start shadow-soft transition active:scale-[0.99]">
-      <span className={cx('absolute inset-y-0 right-0 w-1.5', stripe[tone])} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-bold">{r.serviceName}</div>
-        <div className="mt-1.5 flex items-center gap-2 text-xs text-muted">
-          <span dir="ltr">#{r.id}</span>
-          <span>·</span>
+    <button
+      onClick={onOpen}
+      className="relative flex min-h-20 w-full items-center gap-3 overflow-hidden rounded-3xl bg-card p-4 ps-5 text-start shadow-soft transition hover:shadow-md active:scale-[0.99]"
+    >
+      <span className={cx('absolute inset-y-0 right-0 w-1.5', stripe[tone])} aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">{r.serviceName}</span>
+        <span className="mt-1 flex items-center gap-2 text-xs text-muted">
+          <span dir="ltr" className="tabular-nums">
+            #{r.id}
+          </span>
+          <span aria-hidden>·</span>
           <span>{fmtDate(r.createdAt)}</span>
-        </div>
-      </div>
-      <div className="flex flex-col items-end gap-2">
+        </span>
+      </span>
+      <span className="flex flex-col items-end gap-1.5">
         <StatusBadge status={r.status} />
-        {r.status === 'approved' && !r.rating && <span className="text-[11px] font-semibold text-[#c48a00]">★ بانتظار تقييمك</span>}
-      </div>
-      <ChevronLeft size={18} className="shrink-0 text-muted" />
+        {r.status === 'approved' && !r.rating && <span className="text-xs font-semibold text-warn-ink">★ بانتظار تقييمك</span>}
+      </span>
+      <ChevronLeft size={18} className="shrink-0 text-muted" aria-hidden />
     </button>
   )
 }
 
 function RequestDetails({ r }: { r: StudentRequest }) {
   const { rateRequest } = useStore()
+  const toast = useToast()
   const navigate = useNavigate()
   const service = serviceById(r.serviceId)
   const lastStaffNote = [...r.events].reverse().find((e) => e.note)
+  const pending = isOpen(r.status) && r.status !== 'returned'
 
   return (
-    <div className="space-y-5 pb-4">
-      <div className="flex items-center gap-2 text-sm text-muted">
+    <div className="space-y-6 pb-4">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
         <StatusBadge status={r.status} />
-        <span dir="ltr">#{r.id}</span>
-        <span>·</span>
+        <span dir="ltr" className="tabular-nums">
+          #{r.id}
+        </span>
+        <span aria-hidden>·</span>
         <span>{fmtDate(r.createdAt)}</span>
       </div>
 
       {lastStaffNote && (
-        <div className={cx('rounded-3xl p-4 text-sm leading-relaxed', r.status === 'approved' ? 'bg-ok-50' : 'bg-bad-50')}>
+        <div className={cx('rounded-3xl p-4 text-sm leading-relaxed', r.status === 'approved' ? tones.ok : tones.bad)}>
           <div className="mb-1 flex items-center gap-2 font-bold">
-            <UserRound size={16} /> ملاحظة الموظف
+            <UserRound size={16} aria-hidden /> ملاحظة الموظف
           </div>
-          {lastStaffNote.note}
+          <p className="text-ink">{lastStaffNote.note}</p>
         </div>
       )}
 
       {r.status === 'returned' && (
         <Btn tone="ok" className="w-full" onClick={() => navigate(`/new?service=${r.serviceId}`)}>
-          <RotateCcw size={18} /> تعديل وإعادة الإرسال
+          <RotateCcw size={18} aria-hidden /> تعديل وإعادة الإرسال
         </Btn>
       )}
       {r.status === 'awaiting_payment' && (
         <Btn className="w-full">
-          <CreditCard size={18} /> دفع الاشتراك
+          <CreditCard size={18} aria-hidden /> دفع الاشتراك
         </Btn>
       )}
 
-      <div>
+      <section>
         <h3 className="mb-3 font-bold">مراحل الطلب</h3>
         <ol>
           {r.events.map((e, i) => {
             const last = i === r.events.length - 1
-            const pending = isOpen(r.status) && r.status !== 'returned'
             return (
               <li key={i} className="flex gap-3">
-                <div className="flex flex-col items-center">
+                <div className="flex flex-col items-center" aria-hidden>
                   <span className={cx('grid size-6 shrink-0 place-items-center rounded-full', last ? stripe[statusMeta[r.status].tone] : 'bg-ksu')}>
                     <CheckCircle2 size={14} className="text-white" />
                   </span>
-                  {(!last || pending) && <span className="my-1 w-0.5 flex-1 bg-black/10" />}
+                  {(!last || pending) && <span className="my-1 w-0.5 flex-1 bg-ink/10" />}
                 </div>
                 <div className="pb-4">
                   <div className="text-sm font-semibold">{e.title}</div>
@@ -179,35 +200,44 @@ function RequestDetails({ r }: { r: StudentRequest }) {
               </li>
             )
           })}
-          {isOpen(r.status) && r.status !== 'returned' && (
+          {pending && (
             <li className="flex gap-3 text-sm text-muted">
-              <span className="size-6 shrink-0 rounded-full border-2 border-dashed border-black/25" />
+              <span className="size-6 shrink-0 rounded-full border-2 border-dashed border-ink/25" aria-hidden />
               <span>
                 بانتظار القرار{service?.eta && <> · المدة المتوقعة: {service.eta}</>}
               </span>
             </li>
           )}
         </ol>
-      </div>
+      </section>
 
       {r.answers && Object.keys(r.answers).length > 0 && (
-        <div>
+        <section>
           <h3 className="mb-2 font-bold">بيانات الطلب</h3>
-          <Card className="divide-y divide-black/5 px-4">
-            {Object.entries(r.answers).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 py-3 text-sm">
-                <span className="text-muted">{service?.fields.find((f) => f.key === k)?.label ?? k}</span>
-                <span className="font-semibold">{v}</span>
-              </div>
-            ))}
+          <Card className="px-4">
+            <dl className="divide-y divide-ink/5">
+              {Object.entries(r.answers).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 py-3 text-sm">
+                  <dt className="text-muted">{service?.fields.find((f) => f.key === k)?.label ?? k}</dt>
+                  <dd className="font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </Card>
-        </div>
+        </section>
       )}
 
       {r.status === 'approved' && (
         <Card className="flex flex-col items-center gap-2 p-5 text-center">
           <div className="font-bold">{r.rating ? 'شكراً لتقييمك 💙' : 'كيف كانت تجربتك مع هذه الخدمة؟'}</div>
-          <Stars value={r.rating} onChange={(n) => rateRequest(r.id, n)} size={32} />
+          <Stars
+            label="تقييم الخدمة"
+            value={r.rating}
+            onChange={(n) => {
+              rateRequest(r.id, n)
+              toast('تم حفظ تقييمك')
+            }}
+          />
         </Card>
       )}
     </div>

@@ -1,51 +1,115 @@
 @import 'tailwindcss';
 
-/* Design tokens taken from the Figma prototype (YOSR | KSU1447) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens — based on the Figma prototype (YOSR | KSU1447),
+ * tuned so every text/background pair passes WCAG AA (≥ 4.5:1).
+ *
+ *  fills  → solid backgrounds that carry white text (ksu, ok, bad, accent)
+ *  *-ink  → coloured TEXT on cards/canvas (changes per theme)
+ *  *-50   → soft tints behind *-ink text (changes per theme)
+ */
 @theme {
   --font-sans: 'Alexandria Variable', 'Alexandria', system-ui, sans-serif;
 
-  --color-ksu: #0087c1;
-  --color-ksu-600: #0076a9;
-  --color-ksu-700: #006a99;
-  --color-ksu-50: #e6f4fa;
-  --color-ksu-100: #cce8f4;
-  --color-accent: #2563eb;
-  --color-ok: #00bf4f;
-  --color-ok-600: #00a845;
-  --color-ok-50: #e5f8ed;
+  /* fills (same in both themes) */
+  --color-ksu: #0a7cb3;
+  --color-ksu-600: #086c9c;
+  --color-ok: #00863a;
+  --color-ok-600: #007533;
   --color-bad: #c00000;
-  --color-bad-50: #fbe6e6;
+  --color-accent: #2563eb;
   --color-warn: #e8a100;
-  --color-warn-50: #fdf5e1;
+
+  /* surfaces & text (light) */
   --color-canvas: #ececef;
   --color-surface: #f9f9fb;
+  --color-card: #ffffff;
   --color-ink: #10202b;
-  --color-muted: #6b7682;
+  --color-muted: #5c6670;
+
+  /* coloured text (light) */
+  --color-ksu-ink: #0a6a99;
+  --color-ok-ink: #00702f;
+  --color-bad-ink: #b00000;
+  --color-warn-ink: #8a5f00;
+  --color-accent-ink: #2563eb;
+
+  /* tints (light) */
+  --color-ksu-50: #e4f2f9;
+  --color-ksu-100: #cce6f3;
+  --color-ok-50: #e3f6ea;
+  --color-bad-50: #fbe7e7;
+  --color-warn-50: #fdf3dc;
 
   --radius-pill: 2.25rem;
+  --radius-card: 1.75rem;
   --shadow-soft: 0 1px 2px rgb(16 32 43 / 0.04), 0 8px 24px -12px rgb(16 32 43 / 0.18);
-  --shadow-lift: 0 10px 30px -10px rgb(0 135 193 / 0.45);
+  --shadow-lift: 0 10px 30px -10px rgb(10 124 179 / 0.45);
+  --shadow-ok: 0 14px 34px -12px rgb(0 134 58 / 0.55);
+}
+
+.dark {
+  color-scheme: dark;
+  --color-canvas: #0b1116;
+  --color-surface: #121a21;
+  --color-card: #17202a;
+  --color-ink: #e8eef3;
+  --color-muted: #9aa7b3;
+
+  --color-ksu-ink: #4cc3f5;
+  --color-ok-ink: #62dd96;
+  --color-bad-ink: #ff7b7b;
+  --color-warn-ink: #f2c14e;
+  --color-accent-ink: #8fb2ff;
+
+  --color-ksu-50: #0f2735;
+  --color-ksu-100: #133a50;
+  --color-ok-50: #10291c;
+  --color-bad-50: #351719;
+  --color-warn-50: #30260d;
+
+  --shadow-soft: 0 0 0 1px rgb(255 255 255 / 0.06), 0 10px 28px -14px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 10px 30px -12px rgb(0 0 0 / 0.7);
+  --shadow-ok: 0 14px 34px -14px rgb(0 0 0 / 0.7);
 }
 
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
   }
   body {
     @apply bg-canvas text-ink font-sans antialiased;
     min-height: 100dvh;
+    line-height: 1.6;
+    transition: background-color 0.25s ease;
   }
-  button {
+  button,
+  [role='button'],
+  label[for] {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--color-ksu) 55%, transparent);
+    outline: 3px solid var(--color-accent-ink);
     outline-offset: 2px;
+  }
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 0.85;
   }
 }
 
 @utility pb-safe {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+@utility pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
 }
 @utility no-scrollbar {
   scrollbar-width: none;
@@ -54,11 +118,33 @@
   }
 }
 
+/* Skeleton shimmer */
+@keyframes shimmer {
+  100% {
+    transform: translateX(-100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-card) 60%, transparent), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

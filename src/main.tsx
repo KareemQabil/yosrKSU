@@ -1,10 +1,14 @@
 import '@fontsource-variable/alexandria'
 import './index.css'
+import { MotionConfig } from 'motion/react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import AppShell from './components/AppShell'
+import AppShell, { DemoStrip } from './components/AppShell'
+import { Skeleton } from './components/ui'
 import { StoreProvider, useStore } from './lib/store'
+import { ThemeProvider } from './lib/theme'
+import { ToastProvider } from './lib/toast'
 import Care from './pages/Care'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -15,15 +19,30 @@ import Requests from './pages/Requests'
 import { Certificates, Notes } from './pages/Simple'
 import StudentInfo from './pages/StudentInfo'
 
+function Loading() {
+  return (
+    <div className="min-h-dvh" aria-busy="true">
+      <DemoStrip />
+      <span className="sr-only" role="status">
+        جارٍ التحميل…
+      </span>
+      <div className="px-3 pt-3">
+        <Skeleton className="mx-auto h-16 max-w-6xl rounded-full" />
+      </div>
+      <div className="mx-auto max-w-xl space-y-4 px-4 pt-6">
+        <Skeleton className="h-20 rounded-full" />
+        <Skeleton className="h-20 rounded-full" />
+        <Skeleton className="h-20 rounded-full" />
+        <Skeleton className="h-20 rounded-full" />
+      </div>
+    </div>
+  )
+}
+
 function App() {
   const { authed, ready } = useStore()
   if (!authed) return <Login />
-  if (!ready)
-    return (
-      <div className="grid min-h-dvh place-items-center">
-        <div className="size-10 animate-spin rounded-full border-4 border-ksu/20 border-t-ksu" />
-      </div>
-    )
+  if (!ready) return <Loading />
   return (
     <AppShell>
       <Routes>
@@ -45,10 +64,16 @@ function App() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <StoreProvider>
-        <App />
-      </StoreProvider>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <ToastProvider>
+          <BrowserRouter>
+            <StoreProvider>
+              <App />
+            </StoreProvider>
+          </BrowserRouter>
+        </ToastProvider>
+      </ThemeProvider>
+    </MotionConfig>
   </StrictMode>,
 )
