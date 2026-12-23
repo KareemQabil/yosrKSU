@@ -6,6 +6,7 @@ import { Btn, cx, EmptyState, InfoRow, PageTitle, Pop, Segmented } from '../comp
 import type { Post } from '../data/types'
 import { fmtDay, fmtTime } from '../lib/format'
 import { celebrate } from '../lib/celebrate'
+import { downloadIcs } from '../lib/ics'
 import { toneAt } from '../lib/sections'
 import { useStore } from '../lib/store'
 import { useToast } from '../lib/toast'
@@ -106,33 +107,6 @@ export default function Activities() {
   )
 }
 
-/** ملف تقويم .ics يعمل مع تقويم الجوال وGoogle وOutlook (مدة افتراضية ساعتان) */
-function downloadIcs(p: Post) {
-  const stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '')
-  const esc = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
-  const start = new Date(p.startsAt!)
-  const ics = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Yosr//Activities//AR',
-    'BEGIN:VEVENT',
-    `UID:activity-${p.id}@yosr`,
-    `DTSTAMP:${stamp(new Date())}`,
-    `DTSTART:${stamp(start)}`,
-    `DTEND:${stamp(new Date(start.getTime() + 2 * 3600_000))}`,
-    `SUMMARY:${esc(p.title)}`,
-    `LOCATION:${esc(p.place ?? '')}`,
-    'END:VEVENT',
-    'END:VCALENDAR',
-  ].join('\r\n')
-  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `yosr-${p.id}.ics`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 export function ActivityPage() {
   const { id } = useParams()
   const { posts, run } = useStore()
@@ -166,7 +140,7 @@ export function ActivityPage() {
           >
             {p.joinedByMe ? 'إلغاء التسجيل' : full ? 'اكتمل العدد' : 'سجّل في النشاط'}
           </Btn>
-          <Btn tone="ghost" className="flex-1" onClick={() => downloadIcs(p)}>
+          <Btn tone="ghost" className="flex-1" onClick={() => downloadIcs(`yosr-${p.id}`, [{ uid: `activity-${p.id}`, title: p.title, at: p.startsAt!, place: p.place }])}>
             <CalendarPlus size={18} aria-hidden /> أضف إلى التقويم
           </Btn>
         </div>

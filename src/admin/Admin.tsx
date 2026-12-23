@@ -25,7 +25,7 @@ const pages: { to: string; label: string; icon: LucideIcon; need?: Perm | 'super
   { to: '/admin/alerts', label: 'التنبيهات', icon: Bell, need: 'alerts', el: <Alerts /> },
   { to: '/admin/forum', label: 'المنتدى', icon: MessagesSquare, need: 'forum', el: <Forum /> },
   { to: '/admin/ideas', label: 'الأفكار', icon: Lightbulb, need: 'ideas', el: <IdeasAdmin /> },
-  { to: '/admin/polls', label: 'الاستطلاعات', icon: Vote, need: 'polls', el: <Polls /> },
+  { to: '/admin/polls', label: 'الأسئلة والاستطلاعات', icon: Vote, need: 'polls', el: <Polls /> },
   { to: '/admin/access', label: 'الصلاحيات', icon: KeyRound, need: 'super', el: <Access /> },
   { to: '/admin/audit', label: 'سجل الإجراءات', icon: History, need: 'super', el: <Audit /> },
 ]
@@ -36,13 +36,13 @@ function usePages() {
 }
 
 function usePending(): Record<string, number> {
-  const { topics, ideas } = useStore()
+  const { topics, meetups, ideas } = useStore()
   const { requests, tickets, appointments, myTurn } = useAccess()
   return {
     '/admin/requests': requests.filter(myTurn).length,
     '/admin/care': tickets.filter(needsReply).length,
     '/admin/appointments': appointments.filter((a) => a.status === 'booked').length,
-    '/admin/forum': topics.filter(isReported).length,
+    '/admin/forum': topics.filter(isReported).length + meetups.filter((m) => m.reported && !m.cancelled).length,
     '/admin/ideas': ideas.filter((i) => i.status === 'new').length,
   }
 }

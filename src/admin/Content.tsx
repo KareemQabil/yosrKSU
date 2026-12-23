@@ -1,7 +1,8 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { PollResults } from '../components/PollCard'
-import { actionCls, Btn, Check, ConfirmBtn, cx, EmptyState, Field, List, PageTitle, Segmented, Sheet } from '../components/ui'
+import { nAnswers } from '../components/Weekly'
+import { actionCls, Btn, Check, ConfirmBtn, cx, EmptyState, Field, inputCls, List, PageTitle, Segmented, Sheet } from '../components/ui'
 import type { Alert, Post, PostType } from '../data/types'
 import { fmtDay, fmtTime, relative } from '../lib/format'
 import { useStore } from '../lib/store'
@@ -246,6 +247,52 @@ export function Alerts() {
   )
 }
 
+function WeeklyAdmin() {
+  const { weekly, run } = useStore()
+  const toast = useToast()
+  const [text, setText] = useState('')
+  const current = weekly.find((w) => w.active)
+  return (
+    <section className="mb-12">
+      <h2 className="mb-1 text-lg font-bold">سؤال الأسبوع</h2>
+      <p className="mb-4 text-sm leading-relaxed text-muted">سؤال من يوم الطالب يُجاب في سطر وتفيد إجاباته غيره، مثل: أين تذاكر حين تكون المكتبة ممتلئة؟</p>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!text.trim()) return
+          run((api) => api.createWeekly(text.trim()))
+          setText('')
+          toast('نُشر سؤال الأسبوع')
+        }}
+      >
+        <input aria-label="سؤال الأسبوع الجديد" placeholder="اكتب السؤال الجديد" maxLength={120} className={cx(inputCls, 'min-w-0')} value={text} onChange={(e) => setText(e.target.value)} />
+        <Btn type="submit" disabled={!text.trim()} className="shrink-0">
+          نشر
+        </Btn>
+      </form>
+      {current && (
+        <div className="mt-5 rounded-card bg-aqua p-5">
+          <h3 className="font-semibold">{current.text}</h3>
+          <p className="text-xs text-ink/75">{nAnswers(current.answers.length)}</p>
+          <ul className="mt-2 divide-y divide-ink/8">
+            {current.answers.map((a) => (
+              <li key={a.id} className="flex items-center gap-3 py-1 text-sm">
+                <span className={cx('min-w-0 flex-1', a.hidden && 'line-through')}>
+                  {a.text} <span className="text-xs text-ink/75">({a.author})</span>
+                </span>
+                <button onClick={() => run((api) => api.hideWeeklyAnswer(current.id, a.id, !a.hidden))} className="min-h-11 shrink-0 rounded-xl px-3 font-semibold hover:bg-ink/5">
+                  {a.hidden ? 'إظهار' : 'إخفاء'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function Polls() {
   const { polls, run } = useStore()
   const toast = useToast()
@@ -255,7 +302,9 @@ export function Polls() {
   const filled = [...new Set(options.map((o) => o.trim()).filter(Boolean))]
   return (
     <>
-      <PageTitle back={false} title="الاستطلاعات" subtitle="يظهر استطلاع واحد في الصفحة الرئيسية. الجديد يغلق السابق." />
+      <PageTitle back={false} title="الأسئلة والاستطلاعات" subtitle="يظهر سؤال واحد واستطلاع واحد في الصفحة الرئيسية. الجديد يغلق السابق." />
+      <WeeklyAdmin />
+      <h2 className="mb-4 text-lg font-bold">استطلاع جديد</h2>
       <form
         noValidate
         className="space-y-5"

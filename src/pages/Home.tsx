@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronLeft, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { PollCard } from '../components/PollCard'
+import { WeeklyCard } from '../components/Weekly'
 import { cx, SectionTitle } from '../components/ui'
 import { Yosr } from '../components/Yosr'
 import { depts } from '../data/departments'
@@ -16,6 +17,7 @@ import { ActivityRow, upcoming } from './Activities'
 import { lastActivity } from './Community'
 import { expiringSoon } from './Documents'
 import { journeyProgress } from './Journey'
+import { MeetupCard, openMeetups } from './Meetups'
 import { byNewest } from './News'
 import { nextPayment } from './Stipend'
 
@@ -91,7 +93,7 @@ function greeting() {
 }
 
 export default function Home() {
-  const { student, requests, posts, topics, ideas, polls, appointments, journeyDone } = useStore()
+  const { student, requests, posts, topics, ideas, polls, meetups, weekly, appointments, journeyDone } = useStore()
   if (!student) return null
 
   const following = requests.filter((r) => isOpen(r.status) && r.status !== 'returned')
@@ -102,6 +104,8 @@ export default function Home() {
   const talk = topics.filter((t) => !t.hidden).sort((a, b) => lastActivity(b).localeCompare(lastActivity(a)))[0]
   const idea = [...ideas].sort((a, b) => b.votes - a.votes)[0]
   const poll = polls.find((p) => p.active)
+  const question = weekly.find((w) => w.active)
+  const meetup = openMeetups(meetups)[0]
   const count = (s: string) => requests.filter((r) => r.status === s).length
   const journey = journeyProgress(journeyDone)
   const meeting = appointments.filter((a) => !a.student && a.status === 'booked' && daysUntil(a.at) >= 0).sort((a, b) => a.at.localeCompare(b.at))[0]
@@ -187,11 +191,21 @@ export default function Home() {
             </section>
           )}
         </div>
-        {poll && (
-          <div className="lg:col-span-2">
-            <PollCard poll={poll} />
-          </div>
+      </div>
+
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
+        {meetup && (
+          <section className="min-w-0">
+            <SectionTitle action={<More to="/community?tab=meetups">كل اللقاءات</More>}>لقاء قريب</SectionTitle>
+            <ul>
+              <MeetupCard m={meetup} />
+            </ul>
+          </section>
         )}
+        <div className="min-w-0 space-y-4">
+          {question && <WeeklyCard w={question} compact />}
+          {poll && <PollCard poll={poll} />}
+        </div>
       </div>
     </div>
   )

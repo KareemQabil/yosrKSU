@@ -51,6 +51,10 @@
 | `dismissAlert()` | `POST /api/v1/alerts/{id}/dismiss` | لكل طالب على حدة |
 | `createTopic()` / `deleteTopic()` | `POST /api/v1/forum/topics` · `DELETE .../{id}` | الحذف لصاحب الموضوع أو المشرف |
 | `reply()` | `POST /api/v1/forum/topics/{id}/replies` | يُرفض إن كان الموضوع مغلقاً |
+| `acceptAnswer()` | `PUT /api/v1/forum/topics/{id}/answer` | لصاحب الموضوع فقط |
+| `createMeetup()` / `toggleMeetup()` / `cancelMeetup()` / `reportMeetup()` | `POST /api/v1/meetups` · `POST .../{id}/going` · `DELETE .../{id}` · `POST .../{id}/report` | الإلغاء للمنظم أو المشرف مع إشعار المنضمين، والسيرفر يمنع تجاوز العدد |
+| `answerWeekly()` / `toggleHelpful()` | `POST /api/v1/weekly/{id}/answers` · `POST .../answers/{answerId}/helpful` | إجابة واحدة لكل طالب |
+| `createWeekly()` / `hideWeeklyAnswer()` / `addTip()` / `removeTip()` | `POST /api/v1/admin/weekly` · `PATCH .../answers/{id}` · `POST/DELETE /api/v1/admin/guide/tips` | للمشرف. إضافة إجابة طالب للدليل تتطلب موافقته على ظهور اسمه |
 | `toggleLike()` / `report()` | `POST .../topics/{id}/like` · `POST /api/v1/forum/reports` | |
 | `createIdea()` / `toggleVote()` | `POST /api/v1/ideas` · `POST .../{id}/vote` | صوت واحد لكل طالب |
 | `votePoll()` | `POST /api/v1/polls/{id}/vote` | صوت واحد لكل طالب |

@@ -188,7 +188,54 @@ export interface Topic {
   locked?: boolean
   hidden?: boolean
   reported?: boolean
+  /** كلية أو بلد: يظهر السؤال أولًا لمن ينتمي إليه */
+  audience?: string
+  /** الرد الذي حلّ المشكلة، يحدده صاحب الموضوع */
+  answerId?: number
   replies: Reply[]
+}
+
+/** لقاء صغير ينظمه طالب، ولا ينعقد حتى يكتمل الحد الأدنى */
+export interface Meetup {
+  id: number
+  title: string
+  startsAt: string
+  place: string
+  note?: string
+  host: string
+  min: number
+  capacity: number
+  going: string[]
+  mine?: boolean
+  joinedByMe?: boolean
+  cancelled?: boolean
+  reported?: boolean
+}
+
+export interface WeeklyAnswer {
+  id: number
+  author: string
+  from?: string
+  text: string
+  helpful: number
+  mine?: boolean
+  marked?: boolean
+  hidden?: boolean
+}
+export interface WeeklyQuestion {
+  id: number
+  text: string
+  active: boolean
+  answers: WeeklyAnswer[]
+}
+
+/** إجابة طالب اعتمدتها الإدارة ضمن الدليل باسم صاحبها */
+export interface GuideTip {
+  id: number
+  topicId: number
+  q: string
+  a: string
+  author: string
 }
 
 export type IdeaStatus = 'new' | 'reviewing' | 'done' | 'declined'
@@ -220,6 +267,9 @@ export interface Community extends Operations {
   topics: Topic[]
   ideas: Idea[]
   polls: Poll[]
+  meetups: Meetup[]
+  weekly: WeeklyQuestion[]
+  tips: GuideTip[]
 }
 
 // ── الإدارات والصلاحيات ─────────────────────────────────────────────

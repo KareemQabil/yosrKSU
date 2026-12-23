@@ -3,10 +3,11 @@ import { Btn, ConfirmBtn, cx, EmptyState, Field, List, PageTitle, Segmented, She
 import { depts, offices, type OfficeId } from '../data/departments'
 import type { CareTicket, Idea, IdeaStatus, Topic } from '../data/types'
 import { deptOfTicket, needsReply, useAccess } from '../lib/access'
-import { fmtTime, nReplies, nVotes, relative } from '../lib/format'
+import { fmtDay, fmtTime, nReplies, nVotes, relative } from '../lib/format'
 import { useStore } from '../lib/store'
 import { useToast } from '../lib/toast'
 import { ideaStatus } from '../pages/Ideas'
+import { openMeetups } from '../pages/Meetups'
 
 export const isReported = (t: Topic) => !!t.reported || t.replies.some((r) => r.reported)
 
@@ -123,11 +124,13 @@ function TicketThread({ t, onMoved }: { t: CareTicket; onMoved: () => void }) {
 // ── المنتدى ────────────────────────────────────────────────────────
 
 export function Forum() {
-  const { topics } = useStore()
-  const [tab, setTab] = useState<'reported' | 'all' | 'hidden'>(() => (topics.some(isReported) ? 'reported' : 'all'))
+  const { topics, meetups, run } = useStore()
+  const toast = useToast()
+  const [tab, setTab] = useState<'reported' | 'all' | 'hidden' | 'meetups'>(() => (topics.some(isReported) ? 'reported' : 'all'))
   const [openId, setOpenId] = useState<number | null>(null)
   const hasHidden = (t: Topic) => !!t.hidden || t.replies.some((r) => r.hidden)
-  const lists = { reported: topics.filter(isReported), all: topics, hidden: topics.filter(hasHidden) }
+  const lists = { reported: topics.filter(isReported), all: topics, hidden: topics.filter(hasHidden), meetups: [] as Topic[] }
+  const live = openMeetups(meetups).sort((a, b) => Number(!!b.reported) - Number(!!a.reported))
   const selected = topics.find((t) => t.id === openId)
   return (
     <>
@@ -140,10 +143,39 @@ export function Forum() {
           { value: 'reported', label: 'بلاغات', count: lists.reported.length },
           { value: 'all', label: 'الكل', count: lists.all.length },
           { value: 'hidden', label: 'مخفي', count: lists.hidden.length },
+          { value: 'meetups', label: 'اللقاءات', count: live.length },
         ]}
       />
       <div className="mt-4">
-        {lists[tab].length ? (
+        {tab === 'meetups' && live.length > 0 ? (
+          <List>
+            {live.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center gap-x-2 py-3">
+                <div className="min-w-0 flex-1 basis-64">
+                  <p className="font-semibold">{m.title}</p>
+                  <p className="text-xs text-muted">
+                    {m.reported && <b className="text-bad-ink">بلاغ · </b>}
+                    {fmtDay(m.startsAt)}، {fmtTime(m.startsAt)} · {m.place} · {m.host} · {m.going.length} من {m.capacity}
+                  </p>
+                </div>
+                {m.reported && (
+                  <button className={rowBtn} onClick={() => run((api) => api.reportMeetup(m.id, false))}>
+                    تجاهل البلاغ
+                  </button>
+                )}
+                <ConfirmBtn
+                  confirm="تأكيد إلغاء اللقاء"
+                  onConfirm={() => {
+                    run((api) => api.cancelMeetup(m.id))
+                    toast('أُلغي اللقاء')
+                  }}
+                >
+                  إلغاء
+                </ConfirmBtn>
+              </li>
+            ))}
+          </List>
+        ) : lists[tab].length ? (
           <List>
             {lists[tab].map((t) => (
               <li key={t.id}>
@@ -210,6 +242,7 @@ function Moderate({ t, onDeleted }: { t: Topic; onDeleted: () => void }) {
           حذف
         </ConfirmBtn>
       </div>
+      {t.answerId && <TipForm key={t.id} t={t} />}
       {t.replies.length > 0 && (
         <List>
           {t.replies.map((r) => (
@@ -249,6 +282,44 @@ function Moderate({ t, onDeleted }: { t: Topic; onDeleted: () => void }) {
         </Btn>
       </form>
     </div>
+  )
+}
+
+/** إجابة قبلها صاحب السؤال: تُصاغ وتُنشر في الدليل باسم من كتبها */
+function TipForm({ t }: { t: Topic }) {
+  const { tips, run } = useStore()
+  const toast = useToast()
+  const answer = t.replies.find((r) => r.id === t.answerId)
+  const tip = tips.find((x) => x.topicId === t.id)
+  const [q, setQ] = useState(tip?.q ?? t.title)
+  const [a, setA] = useState(tip?.a ?? answer?.text ?? '')
+  if (!answer) return null
+  return (
+    <details className="rounded-2xl bg-ok-50 px-4" open={!tip}>
+      <summary className="min-h-12 cursor-pointer py-3 text-sm font-bold text-ok-ink">{tip ? 'منشورة في الدليل' : `أضف إجابة ${answer.author} إلى الدليل؟`}</summary>
+      <form
+        className="space-y-4 pb-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!q.trim() || !a.trim()) return
+          run((api) => api.addTip(t.id, q.trim(), a.trim()))
+          toast('ظهرت الإجابة في الدليل')
+        }}
+      >
+        <Field label="السؤال">{(p) => <input {...p} maxLength={120} value={q} onChange={(e) => setQ(e.target.value)} />}</Field>
+        <Field label="الإجابة" hint="راجع صحتها قبل النشر، فالطلاب سيعتمدون عليها.">{(p) => <textarea {...p} rows={3} className={cx(p.className, 'py-3')} value={a} onChange={(e) => setA(e.target.value)} />}</Field>
+        <div className="flex gap-2">
+          <Btn type="submit" disabled={!q.trim() || !a.trim()}>
+            {tip ? 'حفظ التعديل' : 'نشر في الدليل'}
+          </Btn>
+          {tip && (
+            <ConfirmBtn confirm="تأكيد الإزالة" onConfirm={() => run((api) => api.removeTip(tip.id))}>
+              إزالة من الدليل
+            </ConfirmBtn>
+          )}
+        </div>
+      </form>
+    </details>
   )
 }
 

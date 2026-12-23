@@ -11,7 +11,7 @@ import { depts, type OfficeId } from '../data/departments'
 import { operations } from '../data/operations'
 import { serviceById } from '../data/services'
 import { statusMeta } from '../lib/format'
-import type { Alert, AppNotification, AuditEntry, CareTicket, Community, DeptId, Idea, IdeaStatus, PersonalInfo, Perm, Post, Reply, RequestStatus, Student, StudentRequest, Topic } from '../data/types'
+import type { Alert, AppNotification, AuditEntry, CareTicket, Community, DeptId, Idea, IdeaStatus, Meetup, PersonalInfo, Perm, Post, Reply, RequestStatus, Student, StudentRequest, Topic } from '../data/types'
 
 const KEY = 'yosr-demo-v1'
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
@@ -27,7 +27,12 @@ function load(): DB {
   try {
     const raw = localStorage.getItem(KEY)
     // الدمج مع القيم الافتراضية يحافظ على بيانات النسخ الأقدم التي لا تحوي أقسام المجتمع
-    if (raw) return { ...defaults, ...(JSON.parse(raw) as Partial<DB>) }
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<DB>
+      // ترقية لمرة واحدة: مواضيع العرض الجديدة تُضاف إلى ما كتبه المستخدم
+      if (saved.topics && !saved.weekly) saved.topics = [...saved.topics, ...defaults.topics.filter((t) => !saved.topics!.some((x) => x.id === t.id))]
+      return { ...defaults, ...saved }
+    }
   } catch {
     /* ignore */
   }
@@ -216,7 +221,7 @@ export const api = {
     set({ alerts: edit(db.alerts, id, (a) => ({ ...a, dismissed: true })) })
   },
   /** POST /api/v1/forum/topics */
-  createTopic(t: Pick<Topic, 'category' | 'title' | 'body'>): Topic {
+  createTopic(t: Pick<Topic, 'category' | 'title' | 'body' | 'audience'>): Topic {
     const topic: Topic = { ...t, id: newId(), author: ME, mine: true, at: now(), likes: 0, replies: [] }
     set({ topics: [topic, ...db.topics] })
     return topic
@@ -227,6 +232,43 @@ export const api = {
     set({ topics: edit(db.topics, topicId, (t) => (t.locked && !staff ? t : { ...t, replies: [...t.replies, r] })) })
     const t = db.topics.find((x) => x.id === topicId)
     if (staff && t?.mine) notify({ kind: 'general', text: `ردّت الإدارة على موضوعك «${t.title}»`, link: `/community/${t.id}` })
+  },
+  /** PUT /api/v1/forum/topics/:id/answer  { replyId } — لصاحب الموضوع فقط، وتكرار الرد نفسه يلغي الاختيار */
+  acceptAnswer(topicId: number, replyId: number) {
+    set({ topics: edit(db.topics, topicId, (t) => (t.mine ? { ...t, answerId: t.answerId === replyId ? undefined : replyId } : t)) })
+  },
+  /** POST /api/v1/meetups — السيرفر يرفض الموعد الماضي ويحدد المنظم من الجلسة */
+  createMeetup(m: Pick<Meetup, 'title' | 'startsAt' | 'place' | 'note' | 'min' | 'capacity'>) {
+    set({ meetups: [...db.meetups, { ...m, id: newId(), host: ME, mine: true, joinedByMe: true, going: [ME] }] })
+  },
+  /** POST /api/v1/meetups/:id/going (تبديل) */
+  toggleMeetup(id: number) {
+    set({
+      meetups: edit(db.meetups, id, (m) => {
+        if (m.mine || m.cancelled) return m
+        if (m.joinedByMe) return { ...m, joinedByMe: false, going: m.going.filter((n) => n !== ME) }
+        return m.going.length >= m.capacity ? m : { ...m, joinedByMe: true, going: [...m.going, ME] }
+      }),
+    })
+  },
+  /** DELETE /api/v1/meetups/:id — للمنظم أو المشرف، ويصل إشعار لكل المنضمين */
+  cancelMeetup(id: number) {
+    const m = db.meetups.find((x) => x.id === id)
+    set({ meetups: edit(db.meetups, id, (x) => ({ ...x, cancelled: true, reported: false })) })
+    if (actor && m?.joinedByMe) notify({ kind: 'general', text: `ألغت الإدارة لقاء «${m.title}»`, link: '/community?tab=meetups' })
+    audit(`ألغت لقاء طلابيًا «${m?.title ?? id}»`)
+  },
+  /** POST /api/v1/meetups/:id/report · والمشرف يتجاهله بـ false */
+  reportMeetup(id: number, reported = true) {
+    set({ meetups: edit(db.meetups, id, (m) => ({ ...m, reported })) })
+  },
+  /** POST /api/v1/weekly/:id/answers  { text } — إجابة واحدة لكل طالب */
+  answerWeekly(id: number, text: string) {
+    set({ weekly: edit(db.weekly, id, (w) => (!w.active || w.answers.some((a) => a.mine) ? w : { ...w, answers: [...w.answers, { id: newId(), author: ME, text, helpful: 0, mine: true }] })) })
+  },
+  /** POST /api/v1/weekly/:id/answers/:answerId/helpful (تبديل) */
+  toggleHelpful(id: number, answerId: number) {
+    set({ weekly: edit(db.weekly, id, (w) => ({ ...w, answers: edit(w.answers, answerId, (a) => ({ ...a, marked: !a.marked, helpful: a.helpful + (a.marked ? -1 : 1) })) })) })
   },
   /** POST /api/v1/forum/topics/:id/like (تبديل) */
   toggleLike(id: number) {
@@ -399,6 +441,29 @@ export const api = {
   /** PATCH /api/v1/admin/forum/topics/:id/replies/:replyId */
   moderateReply(topicId: number, replyId: number, patch: Partial<Pick<Reply, 'hidden' | 'reported'>>) {
     set({ topics: edit(db.topics, topicId, (t) => ({ ...t, replies: edit(t.replies, replyId, (r) => ({ ...r, ...patch })) })) })
+  },
+  /** POST /api/v1/admin/guide/tips  { topicId, q, a } — ينشر إجابة طالب في الدليل باسمه */
+  addTip(topicId: number, q: string, a: string) {
+    const t = db.topics.find((x) => x.id === topicId)
+    const author = t?.replies.find((r) => r.id === t.answerId)?.author
+    if (!t || !author) return
+    set({ tips: [{ id: newId(), topicId, q, a, author }, ...db.tips.filter((x) => x.topicId !== topicId)] })
+    if (t.mine) notify({ kind: 'general', text: `سؤالك «${t.title}» وإجابته أصبحا في الدليل`, link: '/guide' })
+    audit(`أضافت إلى الدليل إجابة ${author}`)
+  },
+  /** DELETE /api/v1/admin/guide/tips/:id */
+  removeTip(id: number) {
+    set({ tips: db.tips.filter((t) => t.id !== id) })
+    audit('أزالت إجابة طالب من الدليل')
+  },
+  /** POST /api/v1/admin/weekly  { text } — الجديد يغلق السابق ويبقيه في الأرشيف */
+  createWeekly(text: string) {
+    set({ weekly: [{ id: newId(), text, active: true, answers: [] }, ...db.weekly.map((w) => ({ ...w, active: false }))] })
+    audit(`نشرت سؤال الأسبوع «${text}»`)
+  },
+  /** PATCH /api/v1/admin/weekly/:id/answers/:answerId  { hidden } */
+  hideWeeklyAnswer(id: number, answerId: number, hidden: boolean) {
+    set({ weekly: edit(db.weekly, id, (w) => ({ ...w, answers: edit(w.answers, answerId, (a) => ({ ...a, hidden })) })) })
   },
   /** PATCH /api/v1/admin/ideas/:id  { status, response } */
   setIdea(id: number, status: IdeaStatus, response: string) {
