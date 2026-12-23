@@ -10,7 +10,7 @@ import { community as seed } from '../data/community'
 import { depts, type OfficeId } from '../data/departments'
 import { operations } from '../data/operations'
 import { serviceById } from '../data/services'
-import { statusMeta } from '../lib/format'
+import { isOpen, statusMeta } from '../lib/format'
 import type { Alert, AppNotification, AuditEntry, CareTicket, Community, DeptId, Idea, IdeaStatus, Meetup, PersonalInfo, Perm, Post, Reply, RequestStatus, Student, StudentRequest, Topic } from '../data/types'
 
 const KEY = 'yosr-demo-v1'
@@ -313,6 +313,24 @@ export const api = {
         events: [...r.events, { at: now(), title: 'أنجزت المطلوب وأعدت الطلب للمراجعة', by: 'student' }],
       })),
     })
+  },
+  /** POST /api/v1/requests/:id/withdraw — قبل القرار فقط */
+  withdraw(id: number) {
+    set({
+      requests: edit(db.requests, id, (r) =>
+        isOpen(r.status) ? { ...r, status: 'withdrawn', updatedAt: now(), events: [...r.events, { at: now(), title: 'سحبت الطلب', by: 'student' }] } : r,
+      ),
+    })
+  },
+  /** PUT /api/v1/requests/:id  { answers } — تعديل طلب أُعيد للطالب مع بقاء رقمه */
+  async resubmit(id: number, answers: Record<string, string>): Promise<StudentRequest> {
+    await wait(600)
+    set({
+      requests: edit(db.requests, id, (r) =>
+        r.status === 'returned' ? { ...r, answers, status: 'in_review', updatedAt: now(), events: [...r.events, { at: now(), title: 'عدّلت الطلب وأعدت إرساله', by: 'student' }] } : r,
+      ),
+    })
+    return db.requests.find((r) => r.id === id)!
   },
   /** PUT /api/v1/me/journey/:taskId (تبديل) */
   toggleJourney(id: string) {

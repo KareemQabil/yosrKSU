@@ -1,11 +1,12 @@
 import { ChevronDown, Search } from 'lucide-react'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState, inputCls, PageTitle, SectionTitle } from '../components/ui'
 import { depts } from '../data/departments'
 import { guide } from '../data/operations'
 import { LangButton, useLang } from '../lib/lang'
 import { useStore } from '../lib/store'
+import { matches } from '../lib/text'
 
 const ui = {
   ar: { title: 'الدليل', subtitle: 'أسئلة الطلاب الدوليين المتكررة، ومن أين تبدأ', search: 'ابحث: السفر، المكافأة، السكن', start: 'قدّم الطلب', none: 'لا توجد إجابة لهذا البحث', ask: 'اسأل الإدارة', emergency: 'للطوارئ في الرياض', health: 'استشارات وزارة الصحة', tips: 'من طلاب جرّبوا', from: 'إجابة' },
@@ -15,11 +16,16 @@ const ui = {
 export default function Guide() {
   const [lang, setLang] = useLang()
   const { tips } = useStore()
+  const [params] = useSearchParams()
+  const openId = params.get('open')
   const [q, setQ] = useState('')
+  useEffect(() => {
+    if (openId) document.getElementById(`q-${openId}`)?.scrollIntoView({ block: 'center' })
+  }, [openId])
   const t = ui[lang]
-  const s = q.trim().toLowerCase()
-  const list = guide.filter((g) => !s || `${g.q[lang]} ${g.a[lang]}`.toLowerCase().includes(s))
-  const shared = tips.filter((g) => !s || `${g.q} ${g.a}`.toLowerCase().includes(s))
+  const s = q.trim()
+  const list = guide.filter((g) => !s || matches(`${g.q[lang]} ${g.a[lang]}`, s))
+  const shared = tips.filter((g) => !s || matches(`${g.q} ${g.a}`, s))
   return (
     <div className="mx-auto max-w-3xl" lang={lang} dir={lang === 'en' ? 'ltr' : 'rtl'}>
       <PageTitle section="guide" title={t.title} subtitle={t.subtitle} action={<LangButton lang={lang} onChange={setLang} />} />
@@ -31,7 +37,7 @@ export default function Guide() {
         <ul className="mt-6 space-y-3">
           {list.map((g) => (
             <li key={g.id}>
-              <details className="group rounded-card bg-card shadow-soft">
+              <details id={`q-${g.id}`} open={g.id === openId || undefined} className="group rounded-card bg-card shadow-soft">
                 <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-5 py-3 font-bold [&::-webkit-details-marker]:hidden">
                   <span className="flex-1">{g.q[lang]}</span>
                   <ChevronDown size={18} className="shrink-0 text-muted transition group-open:rotate-180" aria-hidden />

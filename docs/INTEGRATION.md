@@ -33,6 +33,8 @@
 | `personal()` | `GET /api/v1/me/personal` | `PersonalInfo` (الحقول الحساسة مُقنّعة من السيرفر) |
 | `requests()` | `GET /api/v1/requests` | `StudentRequest[]` مع `events` (مراحل الطلب وملاحظات الموظف) |
 | `createRequest()` | `POST /api/v1/requests` `{ serviceId, answers }` + مرفقات `multipart/form-data` | `StudentRequest` |
+| `resubmit()` | `PUT /api/v1/requests/{id}` `{ answers }` | `StudentRequest` بنفس الرقم، ويُقبل فقط والحالة `returned` |
+| `withdraw()` | `POST /api/v1/requests/{id}/withdraw` | `204`، ويُرفض بعد صدور القرار |
 | `rateRequest()` | `POST /api/v1/requests/{id}/rating` `{ stars }` | `204` |
 | — | `GET /api/v1/services` | `Service[]` (مع `terms` و `blockedReason` المحسوبة لكل طالب) |
 | `notifications()` | `GET /api/v1/notifications` | `AppNotification[]` |

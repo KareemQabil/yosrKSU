@@ -1,7 +1,8 @@
-import { CheckCircle2, ChevronLeft, CreditCard, Plus, RotateCcw, Search, UserRound } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, CreditCard, Plus, Printer, RotateCcw, Search, UserRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { actionCls, Btn, Card, cx, EmptyState, PageTitle, Pop, Segmented, Sheet, Stars, StatusBadge, tones } from '../components/ui'
+import { Receipt } from '../components/Receipt'
+import { actionCls, Btn, Card, ConfirmBtn, cx, EmptyState, PageTitle, Pop, Segmented, Sheet, Stars, StatusBadge, tones } from '../components/ui'
 import { serviceById } from '../data/services'
 import { depts } from '../data/departments'
 import type { StudentRequest } from '../data/types'
@@ -196,7 +197,7 @@ function RequestDetails({ r }: { r: StudentRequest }) {
         </Btn>
       )}
       {r.status === 'returned' && !r.steps && (
-        <Btn className="w-full" onClick={() => navigate(`/new?service=${r.serviceId}`)}>
+        <Btn className="w-full" onClick={() => navigate(`/new?edit=${r.id}`)}>
           <RotateCcw size={18} aria-hidden /> تعديل وإعادة الإرسال
         </Btn>
       )}
@@ -254,6 +255,24 @@ function RequestDetails({ r }: { r: StudentRequest }) {
           </Card>
         </section>
       )}
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-ink/8 pt-3">
+        <Receipt r={r} />
+        <Btn tone="ghost" onClick={() => window.print()}>
+          <Printer size={18} aria-hidden /> طباعة إيصال
+        </Btn>
+        {isOpen(r.status) && (
+          <ConfirmBtn
+            confirm="تأكيد سحب الطلب"
+            onConfirm={() => {
+              run((api) => api.withdraw(r.id))
+              toast('سُحب الطلب')
+            }}
+          >
+            سحب الطلب
+          </ConfirmBtn>
+        )}
+      </div>
 
       {r.status === 'approved' && (
         <Card className="flex flex-col items-center gap-2 p-5 text-center">

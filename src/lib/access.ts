@@ -1,6 +1,7 @@
 import { careTopics, depts } from '../data/departments'
 import { deptOfService, serviceById, slaOf } from '../data/services'
 import type { CareTicket, DeptId, Perm, StudentRequest } from '../data/types'
+import { isOpen } from './format'
 import { useStore } from './store'
 
 export const deptOfRequest = (r: StudentRequest): DeptId => r.dept ?? deptOfService(r.serviceId)
@@ -20,7 +21,7 @@ export const overdueBy = (r: StudentRequest) => (awaitingStaff(r) ? Math.max(0, 
 /** هل الطلب ينتظر هذه الإدارة؟ في الطلب المشترك ينتهي دورها بعد قرارها، ولا يوقفها تعليق إدارة أخرى */
 export const pendingFor = (r: StudentRequest, dept: DeptId) => {
   if (dept === 'super') return awaitingStaff(r)
-  if (r.steps) return r.status !== 'approved' && r.status !== 'rejected' && r.steps.some((s) => s.dept === dept && s.status === 'pending')
+  if (r.steps) return isOpen(r.status) && r.steps.some((s) => s.dept === dept && s.status === 'pending')
   return awaitingStaff(r) && deptOfRequest(r) === dept
 }
 

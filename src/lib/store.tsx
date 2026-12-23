@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, onExternalChange } from '../api'
 import { depts } from '../data/departments'
+import { clearAllDrafts } from './drafts'
 import type { AppNotification, CareTicket, Community, DeptId, PersonalInfo, Student, StudentRequest } from '../data/types'
 
 export type Role = 'student' | 'admin'
@@ -21,6 +22,7 @@ interface Store extends Community {
   tickets: CareTicket[]
   unread: { general: number; care: number }
   createRequest: (serviceId: number, serviceName: string, answers: Record<string, string>) => Promise<StudentRequest>
+  resubmit: (id: number, answers: Record<string, string>) => Promise<StudentRequest>
   rateRequest: (id: number, stars: number) => void
   markRead: (kind?: AppNotification['kind']) => void
   sendMessage: (ticketId: number, text: string) => void
@@ -118,6 +120,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setAuthed(true)
       },
       logout: () => {
+        clearAllDrafts()
         try {
           localStorage.removeItem(AUTH)
         } catch {
@@ -139,6 +142,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const req = await api.createRequest(serviceId, serviceName, answers)
         setRequests(await api.requests())
         setNotifications(await api.notifications())
+        return req
+      },
+      async resubmit(id, answers) {
+        const req = await api.resubmit(id, answers)
+        setRequests(await api.requests())
         return req
       },
       rateRequest(id, stars) {
@@ -163,6 +171,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       resetDemo() {
         api.reset()
+        clearAllDrafts()
         refresh()
       },
     }),

@@ -9,6 +9,7 @@ import type { PersonalInfo, Student, Topic } from '../data/types'
 import { nReplies, relative } from '../lib/format'
 import { celebrate } from '../lib/celebrate'
 import { useStore } from '../lib/store'
+import { matches } from '../lib/text'
 import { useToast } from '../lib/toast'
 import { Meetups, openMeetups } from './Meetups'
 
@@ -86,7 +87,7 @@ function Topics({ compose, setCompose }: { compose: boolean; setCompose: (v: boo
   const help = canHelpWith(topics, student, personal)
   const inCat = (t: Topic) => cat === 'all' || (cat === 'mine' ? isMine(t) : cat === 'open' ? !answers(t).length && !t.locked : t.category === cat)
   const list = topics
-    .filter((t) => !t.hidden && inCat(t) && (!s || `${t.title} ${t.body}`.includes(s)))
+    .filter((t) => !t.hidden && inCat(t) && (!s || matches(`${t.title} ${t.body}`, s)))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || lastActivity(b).localeCompare(lastActivity(a)))
 
   return (

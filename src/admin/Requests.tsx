@@ -156,7 +156,7 @@ function RequestPanel({ r, onClose }: { r: StudentRequest; onClose: () => void }
         ))}
       </ol>
 
-      {r.steps ? myTurn(r) && !isSuper && <StepDecision r={r} onDone={onClose} /> : <Decision r={r} onDone={onClose} />}
+      {r.steps ? myTurn(r) && !isSuper && <StepDecision r={r} onDone={onClose} /> : r.status !== 'withdrawn' && <Decision r={r} onDone={onClose} />}
       <InternalNotes r={r} />
       {!r.steps && !isConfidential(r) && myTurn(r) && <Transfer r={r} from={dept} onDone={onClose} />}
     </div>

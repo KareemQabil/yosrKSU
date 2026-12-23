@@ -8,8 +8,9 @@ import { cx, SectionTitle } from '../components/ui'
 import { Yosr } from '../components/Yosr'
 import { depts } from '../data/departments'
 import { documents } from '../data/operations'
-import { services } from '../data/services'
+import { serviceById, services } from '../data/services'
 import { daysUntil } from '../lib/access'
+import { draftIds } from '../lib/drafts'
 import { fmtDay, inDays, isOpen, nReplies, nVotes, plural } from '../lib/format'
 import { sections, toneCls, type SectionId } from '../lib/sections'
 import { useStore } from '../lib/store'
@@ -111,6 +112,7 @@ export default function Home() {
   const meeting = appointments.filter((a) => !a.student && a.status === 'booked' && daysUntil(a.at) >= 0).sort((a, b) => a.at.localeCompare(b.at))[0]
   const soonest = [...documents].sort((a, b) => a.expires.localeCompare(b.expires))[0]
   const renew = documents.find((d) => d.serviceId && expiringSoon(d) && !requests.some((r) => r.serviceId === d.serviceId && isOpen(r.status)))
+  const draft = serviceById(draftIds()[0])
   const todo = Number(!!needsFix) + following.length
 
   return (
@@ -169,7 +171,7 @@ export default function Home() {
 
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
         <section className="min-w-0">
-          <SectionTitle action={<More to="/activities">كل الأنشطة</More>}>لا يفوتك</SectionTitle>
+          <SectionTitle action={<More to="/calendar">التقويم</More>}>لا يفوتك</SectionTitle>
           <ul className="space-y-3">
             {events.slice(0, 2).map((p, i) => (
               <ActivityRow key={p.id} p={p} i={i} />
@@ -179,12 +181,13 @@ export default function Home() {
         </section>
 
         <div className="min-w-0 space-y-10">
-          {(needsFix || renew || following.length > 0 || toRate) && (
+          {(needsFix || renew || draft || following.length > 0 || toRate) && (
             <section>
               <SectionTitle>يحتاج متابعتك</SectionTitle>
               <ul className="space-y-3">
                 {needsFix && <Todo urgent to={`/requests?open=${needsFix.id}`} title="طلب يحتاج تعديل" text={needsFix.serviceName} />}
                 {renew && <Todo urgent to="/documents" title={`${renew.name} تنتهي ${inDays(daysUntil(renew.expires))}`} text="ابدأ التجديد الآن" />}
+                {draft && <Todo to={`/new?service=${draft.id}`} title="أكمل طلبًا بدأته" text={draft.name} />}
                 {following.length > 0 && <Todo to="/requests" title={`طلبات قيد المتابعة: ${following.length}`} text={`آخرها: ${following[0].serviceName}`} />}
                 {toRate && <Todo to={`/requests?open=${toRate.id}`} title="قيّم خدمة حصلت عليها" text={toRate.serviceName} />}
               </ul>

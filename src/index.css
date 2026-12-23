@@ -225,3 +225,41 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* الإيصال: يُطبع وحده دون بقية الصفحة */
+.print-only {
+  display: none;
+}
+@media print {
+  #root {
+    display: none;
+  }
+  body {
+    background: #fff;
+  }
+  .print-only {
+    display: block;
+    color: #000;
+    font-size: 12pt;
+    line-height: 1.8;
+    & h1 {
+      font-size: 20pt;
+      font-weight: 700;
+    }
+    & table {
+      width: 100%;
+      margin-block: 16pt;
+    }
+    & th,
+    & td {
+      padding: 6pt 0;
+      border-bottom: 1px solid #bbb;
+      text-align: start;
+      vertical-align: top;
+    }
+    & th {
+      width: 35%;
+      font-weight: 600;
+    }
+  }
+}

@@ -28,6 +28,7 @@ export const statusMeta: Record<RequestStatus, { label: string; tone: 'ksu' | 'o
   approved: { label: 'معتمد', tone: 'ok' },
   rejected: { label: 'مرفوض', tone: 'bad' },
   returned: { label: 'يحتاج تعديل', tone: 'bad' },
+  withdrawn: { label: 'مسحوب', tone: 'muted' },
 }
 
 export const isOpen = (s: RequestStatus) => s === 'submitted' || s === 'in_review' || s === 'awaiting_payment' || s === 'returned'

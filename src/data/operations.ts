@@ -1,7 +1,7 @@
 /** ⚠️ بيانات وهمية بالكامل: أسماء وأرقام ومبالغ للعرض فقط. */
 import { at } from './community'
 import { defaultAccess } from './departments'
-import { student as me } from './mock'
+import { personal, student as me } from './mock'
 import type { GuideEntry, JourneyStage, Operations, Payment, StudentDocument, StudentRecord, StudentRef, StudentRequest } from './types'
 
 export const students: StudentRecord[] = [
@@ -94,7 +94,7 @@ export const payments: Payment[] = [
 
 /** سجل الطلاب كما تراه الإدارات: يشمل طالب العرض نفسه */
 export const directory: StudentRecord[] = [
-  { id: me.id, name: me.name, country: 'السودان', college: me.college, iqamaExpires: documents[0].expires },
+  { id: me.id, name: me.name, country: personal.country, college: me.college, iqamaExpires: documents[0].expires },
   ...students,
 ]
 

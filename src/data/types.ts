@@ -12,6 +12,7 @@ export type RequestStatus =
   | 'approved' // تم اعتماد الطلب
   | 'rejected' // تم رفض الطلب
   | 'returned' // الطلب مسترجع (يحتاج تعديل)
+  | 'withdrawn' // سحبه الطالب قبل القرار
 
 export interface Student {
   id: string // الرقم الجامعي

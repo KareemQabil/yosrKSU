@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, CalendarDays, FileText, House, LogOut, Menu, MessagesSquare, Newspaper, X } from 'lucide-react'
+import { Bell, CalendarDays, FileText, House, LogOut, Menu, MessagesSquare, Newspaper, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useDialog } from '../lib/a11y'
 import { toneCls } from '../lib/sections'
 import { useStore } from '../lib/store'
+import { SearchSheet } from './SearchSheet'
 import { cx, Logo, ThemeSwitch, ThemeToggle } from './ui'
 
 const main = [
@@ -17,6 +18,7 @@ const main = [
 ]
 const mine = [
   { to: '/journey', label: 'رحلتي' },
+  { to: '/calendar', label: 'التقويم' },
   { to: '/documents', label: 'وثائقي' },
   { to: '/stipend', label: 'مكافآتي' },
   { to: '/appointments', label: 'مواعيدي' },
@@ -101,7 +103,18 @@ export function SkipLink() {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const [searching, setSearching] = useState(false)
   const { unread, logout } = useStore()
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.code !== 'KeyK') return
+      e.preventDefault()
+      setOpen(false)
+      setSearching(true)
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [])
   const drawerRef = useDialog(open, () => setOpen(false))
   const pathname = useRouteFocus(
     (p) => titles['/' + (p.split('/')[1] ?? '')] ?? 'يُسر',
@@ -130,7 +143,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
               </NavLink>
             ))}
           </nav>
-          <Link to="/notifications" aria-label={`الإشعارات${newCount ? `، ${newCount} غير مقروءة` : ''}`} className="relative ms-auto grid size-11 place-items-center rounded-full hover:bg-ink/10">
+          <button onClick={() => setSearching(true)} aria-label="بحث" aria-keyshortcuts="Control+K" className="ms-auto grid size-11 place-items-center rounded-full hover:bg-ink/10">
+            <Search size={21} strokeWidth={1.8} aria-hidden />
+          </button>
+          <Link to="/notifications" aria-label={`الإشعارات${newCount ? `، ${newCount} غير مقروءة` : ''}`} className="relative grid size-11 place-items-center rounded-full hover:bg-ink/10">
             {/* يهتز عند وصول إشعار جديد */}
             <motion.span key={newCount} className="origin-top" animate={newCount ? { rotate: [0, 16, -13, 9, -5, 0] } : undefined} transition={{ duration: 0.7, delay: 0.3 }}>
               <Bell size={21} strokeWidth={1.8} aria-hidden />
@@ -176,6 +192,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
           ))}
         </ul>
       </nav>
+
+      <SearchSheet open={searching} onClose={() => setSearching(false)} />
 
       <AnimatePresence>
         {open && (

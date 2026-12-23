@@ -21,6 +21,7 @@ import Stipend from './pages/Stipend'
 
 // ما لا تحتاجه الرئيسية يُحمّل عند فتحه، ولوحة التحكم للموظف فقط
 const Appointments = lazy(() => import('./pages/Appointments'))
+const Calendar = lazy(() => import('./pages/Calendar'))
 const Care = lazy(() => import('./pages/Care'))
 const Certificates = lazy(() => import('./pages/Simple').then((m) => ({ default: m.Certificates })))
 const Guide = lazy(() => import('./pages/Guide'))
@@ -90,6 +91,7 @@ function App() {
         <Route path="/documents" element={<Documents />} />
         <Route path="/stipend" element={<Stipend />} />
         <Route path="/appointments" element={<Appointments />} />
+        <Route path="/calendar" element={<Calendar />} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/personal" element={<Personal />} />
         <Route path="/notes" element={<Notes />} />

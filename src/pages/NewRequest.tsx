@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { BedDouble, BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, GraduationCap, HeartPulse, Info, Languages, Lock, Paperclip, Plane, PlaneLanding, Search, Utensils, Wallet } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Btn, Card, ChoiceChips, cx, PageTitle, Sheet } from '../components/ui'
 import { categories, deptOfService, serviceById, services } from '../data/services'
 import type { FormField, Service, ServiceCategory, StudentRequest } from '../data/types'
@@ -10,7 +10,9 @@ import { Lottie } from '../components/Lottie'
 import { Yosr } from '../components/Yosr'
 import { depts } from '../data/departments'
 import { celebrate } from '../lib/celebrate'
+import { clearDraft, draftIds, readDraft, saveDraft } from '../lib/drafts'
 import { useStore } from '../lib/store'
+import { matches } from '../lib/text'
 
 const catIcon: Record<ServiceCategory, ReactNode> = {
   arrival: <PlaneLanding size={20} />,
@@ -24,20 +26,28 @@ const catIcon: Record<ServiceCategory, ReactNode> = {
   activities: <BookOpen size={20} />,
 }
 
+/** يبدأ من جديد إذا تغيّرت الخدمة المطلوبة في الرابط (من البحث مثلًا) */
 export default function NewRequest() {
+  return <Wizard key={useLocation().search} />
+}
+
+function Wizard() {
   const [params, setParams] = useSearchParams()
-  const preset = serviceById(Number(params.get('service')))
-  const { requests, createRequest } = useStore()
+  const { requests, createRequest, resubmit } = useStore()
+  // ?edit=رقم: تعديل طلب أُعيد للطالب مع بقاء رقمه
+  const editing = requests.find((r) => r.id === Number(params.get('edit')) && r.status === 'returned' && !r.steps)
+  const preset = editing ? undefined : serviceById(Number(params.get('service')))
   const [q, setQ] = useState('')
   const [cat, setCat] = useState<ServiceCategory | 'all'>('all')
   const [termsFor, setTermsFor] = useState<Service | null>(null)
   const [blocked, setBlocked] = useState<Service | null>(null)
-  const [active, setActive] = useState<Service | null>(null)
+  const [active, setActive] = useState<Service | null>((editing && serviceById(editing.serviceId)) ?? null)
+  const [drafts, setDrafts] = useState(draftIds)
   const [done, setDone] = useState<StudentRequest | null>(null)
 
   const choose = (s: Service) => {
     if (s.blockedReason) return setBlocked(s)
-    if (s.terms) return setTermsFor(s)
+    if (s.terms && !readDraft(s.id)) return setTermsFor(s)
     setActive(s)
   }
 
@@ -52,7 +62,7 @@ export default function NewRequest() {
     window.scrollTo({ top: 0 })
   }, [active, done])
 
-  const filtered = useMemo(() => services.filter((s) => (cat === 'all' || s.category === cat) && (!q.trim() || s.name.includes(q.trim()))), [cat, q])
+  const filtered = useMemo(() => services.filter((s) => (cat === 'all' || s.category === cat) && (!q.trim() || matches(`${s.name} ${categories[s.category].title}`, q))), [cat, q])
 
   if (done)
     return (
@@ -70,9 +80,18 @@ export default function NewRequest() {
     return (
       <RequestForm
         service={active}
+        editing={editing}
         duplicate={requests.find((r) => r.serviceId === active.id && isOpen(r.status) && r.status !== 'returned')}
-        onBack={() => setActive(null)}
-        onSubmit={async (answers) => setDone(await createRequest(active.id, active.name, answers))}
+        onBack={() => {
+          setActive(null)
+          setDrafts(draftIds())
+        }}
+        onSubmit={async (answers) => {
+          const r = editing ? await resubmit(editing.id, answers) : await createRequest(active.id, active.name, answers)
+          clearDraft(active.id)
+          setDrafts(draftIds())
+          setDone(r)
+        }}
       />
     )
 
@@ -104,6 +123,25 @@ export default function NewRequest() {
           </button>
         ))}
       </div>
+
+      {drafts.length > 0 && !q && (
+        <ul className="mt-4 space-y-2" aria-label="طلبات لم تكتمل">
+          {drafts.map(serviceById).map(
+            (s) =>
+              s && (
+                <li key={s.id}>
+                  <button onClick={() => setActive(s)} className="flex min-h-14 w-full items-center gap-3 rounded-card bg-warn-50 px-5 py-3 text-start">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs text-warn-ink">بدأته ولم ترسله</span>
+                      <span className="font-semibold">{s.name}</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-bold text-ksu-ink">أكمل</span>
+                  </button>
+                </li>
+              ),
+          )}
+        </ul>
+      )}
 
       <div className="mt-6 space-y-7">
         {(Object.keys(categories) as ServiceCategory[]).map((c) => {
@@ -261,13 +299,20 @@ function Field({ f, value, error, onChange }: { f: FormField; value?: string; er
   )
 }
 
-function RequestForm({ service, duplicate, onBack, onSubmit }: { service: Service; duplicate?: StudentRequest; onBack: () => void; onSubmit: (a: Record<string, string>) => Promise<void> }) {
-  const [answers, setAnswers] = useState<Record<string, string>>({})
+function RequestForm({ service, editing, duplicate, onBack, onSubmit }: { service: Service; editing?: StudentRequest; duplicate?: StudentRequest; onBack: () => void; onSubmit: (a: Record<string, string>) => Promise<void> }) {
+  const [draft] = useState(() => (editing ? null : readDraft(service.id)))
+  const [answers, setAnswers] = useState<Record<string, string>>(editing?.answers ?? draft ?? {})
+  const [restored, setRestored] = useState(!!draft)
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const missing = service.fields.filter((f) => f.required && !answers[f.key])
   const set = (k: string, v: string) => setAnswers((a) => ({ ...a, [k]: v }))
+  useEffect(() => {
+    if (!editing && !busy) saveDraft(service, answers)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answers])
+  const reason = editing?.events.findLast((e) => e.note)?.note
 
   if (busy)
     return (
@@ -282,9 +327,30 @@ function RequestForm({ service, duplicate, onBack, onSubmit }: { service: Servic
   return (
     <div className="mx-auto max-w-2xl">
       <button onClick={onBack} className="mb-3 inline-flex min-h-11 items-center gap-1 rounded-full pe-3 text-sm font-semibold text-ksu-ink">
-        <ChevronRight size={18} aria-hidden /> تغيير الخدمة
+        <ChevronRight size={18} aria-hidden /> {editing ? 'كل الخدمات' : 'تغيير الخدمة'}
       </button>
-      <PageTitle back={false} title={service.name} subtitle={service.eta ? `المدة المتوقعة للرد: ${service.eta}` : undefined} />
+      <PageTitle back={false} title={service.name} subtitle={editing ? `تعديل الطلب ${editing.id}` : service.eta ? `المدة المتوقعة للرد: ${service.eta}` : undefined} />
+      {reason && (
+        <p className="mb-5 rounded-3xl bg-bad-50 p-4 text-sm leading-relaxed">
+          <b className="text-bad-ink">المطلوب منك:</b> {reason}
+        </p>
+      )}
+      {restored && (
+        <div className="mb-5 flex items-center gap-3 rounded-3xl bg-ksu-50 py-1 ps-4 pe-2 text-sm" role="status">
+          <span className="flex-1">رجعنا لك ما كتبته آخر مرة.</span>
+          <button
+            type="button"
+            onClick={() => {
+              clearDraft(service.id)
+              setAnswers({})
+              setRestored(false)
+            }}
+            className="min-h-11 rounded-xl px-3 font-semibold text-ksu-ink hover:bg-ink/5"
+          >
+            ابدأ من جديد
+          </button>
+        </div>
+      )}
 
       {duplicate && (
         <div className="mb-5 flex gap-3 rounded-3xl border border-warn/40 bg-warn-50 p-4 text-sm leading-relaxed" role="note">
@@ -331,7 +397,7 @@ function RequestForm({ service, duplicate, onBack, onSubmit }: { service: Servic
           </p>
         )}
         <Btn type="submit" className="w-full">
-          إرسال الطلب
+          {editing ? 'إعادة الإرسال' : 'إرسال الطلب'}
         </Btn>
       </form>
     </div>
