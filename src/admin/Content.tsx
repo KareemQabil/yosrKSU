@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { AudienceOptions } from '../components/AudienceOptions'
 import { PollResults } from '../components/PollCard'
 import { nAnswers } from '../components/Weekly'
 import { actionCls, Btn, Check, ConfirmBtn, cx, EmptyState, Field, inputCls, List, PageTitle, Segmented, Sheet } from '../components/ui'
@@ -195,10 +196,11 @@ export function Alerts() {
   const toast = useToast()
   const [text, setText] = useState('')
   const [level, setLevel] = useState<Alert['level']>('info')
+  const [audience, setAudience] = useState('')
   const [tried, setTried] = useState(false)
   return (
     <>
-      <PageTitle back={false} title="التنبيهات المهمة" subtitle="شريط أعلى كل صفحة مع إشعار لجميع الطلاب" />
+      <PageTitle back={false} title="التنبيهات المهمة" subtitle="شريط أعلى كل صفحة مع إشعار، للجميع أو لكلية أو بلد" />
       <form
         noValidate
         className="space-y-5"
@@ -206,10 +208,10 @@ export function Alerts() {
           e.preventDefault()
           setTried(true)
           if (!text.trim()) return
-          run((api) => api.sendAlert(text.trim(), level))
+          run((api) => api.sendAlert(text.trim(), level, audience || undefined))
           setText('')
           setTried(false)
-          toast('وصل التنبيه إلى جميع الطلاب')
+          toast(audience ? `وصل التنبيه إلى طلاب ${audience}` : 'وصل التنبيه إلى جميع الطلاب')
         }}
       >
         <Field label="نص التنبيه" error={tried && !text.trim() && 'اكتب نص التنبيه'} hint={`${text.length} من 200`}>
@@ -223,7 +225,15 @@ export function Alerts() {
             </select>
           )}
         </Field>
-        <Btn type="submit">إرسال للجميع</Btn>
+        <Field label="يصل إلى">
+          {(p) => (
+            <select {...p} value={audience} onChange={(e) => setAudience(e.target.value)}>
+              <option value="">جميع الطلاب</option>
+              <AudienceOptions />
+            </select>
+          )}
+        </Field>
+        <Btn type="submit">{audience ? `إرسال إلى طلاب ${audience}` : 'إرسال للجميع'}</Btn>
       </form>
       <h2 className="mt-10 mb-3 text-lg font-bold">التنبيهات السابقة</h2>
       <List>
@@ -232,7 +242,7 @@ export function Alerts() {
             <div className="min-w-0 flex-1">
               <p className="leading-relaxed">{a.text}</p>
               <p className="text-xs text-muted">
-                <span className={a.active ? 'text-ok-ink' : ''}>{a.active ? 'ظاهر الآن' : 'انتهى'}</span> · {a.level === 'urgent' ? 'مهم' : 'عادي'} · {relative(a.at)}
+                <span className={a.active ? 'text-ok-ink' : ''}>{a.active ? 'ظاهر الآن' : 'انتهى'}</span> · {a.level === 'urgent' ? 'مهم' : 'عادي'} · {a.audience ?? 'الجميع'} · {relative(a.at)}
               </p>
             </div>
             {a.active && (

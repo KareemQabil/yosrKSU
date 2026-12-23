@@ -1,4 +1,4 @@
-import type { DeptId, Service, ServiceCategory } from './types'
+import type { DeptId, Service, ServiceCategory, ServiceSetting } from './types'
 
 export const categories: Record<ServiceCategory, { title: string; hint: string; dept: DeptId; sla: number }> = {
   arrival: { title: 'الوصول والاستقبال', hint: 'استقبال المطار، زميل مرشد، جولة', dept: 'activities', sla: 2 },
@@ -270,7 +270,21 @@ export const services: Service[] = [
   },
 ]
 
-export const serviceById = (id: number) => services.find((s) => s.id === id)
+/** ما ضبطته الإدارات من لوحة التحكم، تمرره طبقة الـ API عند كل تغيير */
+let settings: Record<number, ServiceSetting> = {}
+export const applyServiceSettings = (next: Record<number, ServiceSetting>) => {
+  settings = next
+}
+const live = (s: Service): Service => {
+  const paused = settings[s.id]?.paused
+  return paused ? { ...s, blockedReason: paused, paused: true } : s
+}
+/** الخدمات كما يراها الطالب الآن، شاملة الموقوف مؤقتًا */
+export const liveServices = () => services.map(live)
+export const serviceById = (id: number) => {
+  const s = services.find((x) => x.id === id)
+  return s && live(s)
+}
 
 export const deptOfService = (id: number): DeptId => {
   const s = serviceById(id)
@@ -278,5 +292,8 @@ export const deptOfService = (id: number): DeptId => {
 }
 export const slaOf = (id: number) => {
   const s = serviceById(id)
+  return settings[id]?.sla ?? defaultSla(s)
+}
+export const defaultSla = (s?: Service) => {
   return s ? (s.sla ?? categories[s.category].sla) : 5
 }

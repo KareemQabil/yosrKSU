@@ -7,11 +7,12 @@
  */
 import * as mock from '../data/mock'
 import { community as seed } from '../data/community'
-import { depts, type OfficeId } from '../data/departments'
+import { depts, staffName, type OfficeId } from '../data/departments'
 import { operations } from '../data/operations'
-import { serviceById } from '../data/services'
+import { applyServiceSettings, serviceById } from '../data/services'
+import { inAudience } from '../lib/access'
 import { isOpen, statusMeta } from '../lib/format'
-import type { Alert, AppNotification, AuditEntry, CareTicket, Community, DeptId, Idea, IdeaStatus, Meetup, PersonalInfo, Perm, Post, Reply, RequestStatus, Student, StudentRequest, Topic } from '../data/types'
+import type { Alert, AppNotification, AuditEntry, CareTicket, Community, DeptId, Idea, IdeaStatus, Meetup, PersonalInfo, Perm, Post, Reply, ReplyTemplate, RequestStatus, ServiceSetting, Student, StudentRequest, Topic } from '../data/types'
 
 const KEY = 'yosr-demo-v1'
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
@@ -46,6 +47,7 @@ function save(db: DB) {
   }
 }
 let db = load()
+applyServiceSettings(db.serviceSettings)
 
 const ME = 'أنت'
 const STAFF = 'إدارة يُسر'
@@ -54,6 +56,7 @@ const newId = () => Date.now()
 
 function set(patch: Partial<DB>) {
   db = { ...db, ...patch }
+  if (patch.serviceSettings) applyServiceSettings(db.serviceSettings)
   save(db)
 }
 /** يعدّل عنصراً واحداً داخل قائمة بالـ id */
@@ -91,6 +94,7 @@ export function onExternalChange(cb: () => void) {
   const on = (e: StorageEvent) => {
     if (e.key !== KEY && e.key !== null) return
     db = load()
+    applyServiceSettings(db.serviceSettings)
     cb()
   }
   window.addEventListener('storage', on)
@@ -365,10 +369,10 @@ export const api = {
     set({ posts: db.posts.filter((p) => p.id !== id) })
   },
   /** POST /api/v1/admin/alerts — شريط أعلى التطبيق + إشعار لكل الطلاب */
-  sendAlert(text: string, level: Alert['level']) {
-    set({ alerts: [{ id: newId(), text, level, at: now(), active: true }, ...db.alerts] })
-    notify({ kind: 'general', text })
-    audit(`أرسلت تنبيهًا للجميع: ${text}`)
+  sendAlert(text: string, level: Alert['level'], audience?: string) {
+    set({ alerts: [{ id: newId(), text, level, at: now(), active: true, audience }, ...db.alerts] })
+    if (inAudience(audience, mock.student, mock.personal)) notify({ kind: 'general', text })
+    audit(`أرسلت تنبيهًا ${audience ? `إلى طلاب ${audience}` : 'للجميع'}: ${text}`)
   },
   /** POST /api/v1/admin/alerts/:id/end */
   endAlert(id: number) {
@@ -392,6 +396,26 @@ export const api = {
       internalNotes: [...(r.internalNotes ?? []), { at: now(), dept: by, text: `سبب التحويل: ${reason}` }],
     }))
     audit(`حوّلت الطلب ${id} إلى ${depts[dept].name}`)
+  },
+  /** PUT /api/v1/admin/requests/assignee  { ids, dept, staffId } */
+  assign(ids: number[], dept: DeptId, staffId?: string) {
+    ids.forEach((id) => editRequest(id, (r) => ({ ...r, assignees: { ...r.assignees, [dept]: staffId } })))
+    audit(`${staffId ? `أسندت إلى ${staffName(staffId)}` : 'ألغت إسناد'} ${ids.length === 1 ? `الطلب ${ids[0]}` : `الطلبات ${ids.join('، ')}`}`)
+  },
+  /** PUT /api/v1/admin/services/:id  { paused, sla } — لإدارة الخدمة فقط */
+  setService(id: number, patch: ServiceSetting) {
+    set({ serviceSettings: { ...db.serviceSettings, [id]: { ...db.serviceSettings[id], ...patch } } })
+    const name = serviceById(id)?.name
+    if ('paused' in patch) audit(`${patch.paused ? 'أوقفت مؤقتًا' : 'أعادت فتح'} خدمة «${name}»`)
+    else audit(`غيّرت مدة خدمة «${name}» إلى ${patch.sla} يوم`)
+  },
+  /** POST أو PUT /api/v1/admin/templates */
+  saveTemplate(t: Omit<ReplyTemplate, 'id'> & { id?: number }) {
+    set({ templates: t.id ? edit(db.templates, t.id, (x) => ({ ...x, ...t, id: x.id })) : [...db.templates, { ...t, id: newId() }] })
+  },
+  /** DELETE /api/v1/admin/templates/:id */
+  deleteTemplate(id: number) {
+    set({ templates: db.templates.filter((t) => t.id !== id) })
   },
   /** POST /api/v1/admin/requests/:id/notes  { text } */
   addInternalNote(id: number, text: string) {
@@ -506,5 +530,6 @@ export const api = {
   reset() {
     localStorage.removeItem(KEY)
     db = load()
+    applyServiceSettings(db.serviceSettings)
   },
 }

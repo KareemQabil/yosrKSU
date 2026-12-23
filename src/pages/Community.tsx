@@ -2,11 +2,13 @@ import { motion } from 'motion/react'
 import { CircleCheck, Flag, Heart, Lock, Plus, Send } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { AudienceOptions } from '../components/AudienceOptions'
 import { actionCls, Avatar, Btn, ConfirmBtn, cx, EmptyState, Field, inputCls, PageTitle, Pop, SectionTitle, Tick, Segmented, Sheet } from '../components/ui'
 import { nAnswers, WeeklyCard } from '../components/Weekly'
-import { audiences, topicCategories } from '../data/community'
+import { topicCategories } from '../data/community'
 import type { PersonalInfo, Student, Topic } from '../data/types'
 import { nReplies, relative } from '../lib/format'
+import { inAudience } from '../lib/access'
 import { celebrate } from '../lib/celebrate'
 import { useStore } from '../lib/store'
 import { matches } from '../lib/text'
@@ -20,7 +22,7 @@ const answers = (t: Topic) => t.replies.filter((r) => !r.hidden)
 
 /** أسئلة بلا رد موجهة لكلية الطالب أو بلده: هو أقرب من يعرف جوابها */
 export const canHelpWith = (topics: Topic[], student?: Student, personal?: PersonalInfo) =>
-  topics.filter((t) => t.audience && !t.hidden && !t.locked && !isMine(t) && !answers(t).length && (t.audience === personal?.country || !!student?.college.includes(t.audience)))
+  topics.filter((t) => t.audience && !t.hidden && !t.locked && !isMine(t) && !answers(t).length && inAudience(t.audience, student, personal))
 
 const tabs = ['topics', 'meetups', 'weekly'] as const
 type Tab = (typeof tabs)[number]
@@ -202,13 +204,7 @@ function TopicForm({ initial, onSubmit }: { initial: string; onSubmit: (t: Pick<
         {(p) => (
           <select {...p} value={audience} onChange={(e) => setAudience(e.target.value)}>
             <option value="">أي طالب</option>
-            {Object.entries(audiences).map(([label, list]) => (
-              <optgroup key={label} label={label}>
-                {list.map((a) => (
-                  <option key={a}>{a}</option>
-                ))}
-              </optgroup>
-            ))}
+            <AudienceOptions />
           </select>
         )}
       </Field>

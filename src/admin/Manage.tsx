@@ -1,13 +1,17 @@
 import { Download } from 'lucide-react'
 import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Bars, ChartCard, Columns } from '../components/Charts'
 import { Btn, ConfirmBtn, cx, EmptyState, inputCls, List, PageTitle, Segmented } from '../components/ui'
-import { depts, offices, perms, type OfficeId } from '../data/departments'
+import { depts, offices, perms, staff, type OfficeId } from '../data/departments'
 import { directory } from '../data/operations'
 import type { Perm } from '../data/types'
-import { daysUntil, deptStats, useAccess } from '../lib/access'
-import { fmtDate, fmtDay, fmtTime, inDays, relative } from '../lib/format'
+import { daysSince, daysUntil, deptOfRequest, deptStats, overdueBy, useAccess } from '../lib/access'
+import { fmtDate, fmtDay, fmtShort, fmtTime, inDays, plural, relative } from '../lib/format'
 import { useStore } from '../lib/store'
+import { matches } from '../lib/text'
 import { useToast } from '../lib/toast'
+import { StudentProfile } from './Profile'
 
 const rowBtn = 'min-h-11 rounded-xl bg-ink/5 px-4 text-sm font-semibold hover:bg-ink/10'
 
@@ -63,14 +67,17 @@ export function StudentsAdmin() {
   const { dept, isSuper } = useAccess()
   const { run } = useStore()
   const toast = useToast()
+  const [params] = useSearchParams()
   const [q, setQ] = useState('')
   const [tab, setTab] = useState<'soon' | 'all'>('all')
   const [reminded, setReminded] = useState<string[]>([])
   // الحد الأدنى من البيانات: تاريخ الإقامة للجوازات والمدير العام فقط
   const seesIqama = isSuper || dept === 'visa'
   const s = q.trim()
-  const found = directory.filter((x) => !s || [x.name, x.id, x.country, x.college].some((v) => v.includes(s)))
+  const found = directory.filter((x) => !s || matches(`${x.name} ${x.id} ${x.country} ${x.college}`, s))
   const soon = found.filter((x) => daysUntil(x.iqamaExpires) <= 60).sort((a, b) => a.iqamaExpires.localeCompare(b.iqamaExpires))
+  const profile = directory.find((x) => x.id === params.get('id'))
+  if (profile) return <StudentProfile key={profile.id} x={profile} seesIqama={seesIqama} />
   const list = seesIqama && tab === 'soon' ? soon : found
   return (
     <>
@@ -95,8 +102,10 @@ export function StudentsAdmin() {
               return (
                 <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                   <span className="min-w-44 flex-1">
-                    <span className="block font-semibold">{x.name}</span>
-                    <span className="text-xs text-muted">
+                    <Link to={`/admin/students?id=${x.id}`} className="inline-flex min-h-11 items-center font-semibold text-ksu-ink underline-offset-4 hover:underline">
+                      {x.name}
+                    </Link>
+                    <span className="block text-xs text-muted">
                       {x.id} · {x.country} · {x.college}
                     </span>
                   </span>
@@ -132,14 +141,50 @@ export function StudentsAdmin() {
 
 // ── التقارير ───────────────────────────────────────────────────────
 
-const cols = ['الإدارة', 'مفتوحة', 'متأخرة', 'منجزة', 'متوسط الإنجاز (يوم)', 'رضا الطلاب (من 5)']
+const cols = ['الإدارة', 'مفتوحة', 'متأخرة', 'منجزة', 'في المدة', 'متوسط الإنجاز (يوم)', 'رضا الطلاب (من 5)']
+
+const nRequests = (n: number) => plural(n, ['لا طلبات', 'طلب واحد', 'طلبان', 'طلبات', 'طلبًا'])
+const periods = { 30: 'آخر 30 يومًا', 90: 'آخر 90 يومًا' }
+
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-card bg-card p-5 shadow-soft">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-1 text-3xl font-bold">{value}</dd>
+      {note && <dd className="text-xs text-muted">{note}</dd>}
+    </div>
+  )
+}
 
 export function Reports() {
-  const { dept, isSuper, requests } = useAccess()
+  const { dept, isSuper, requests: all, myTurn, assigneeOf } = useAccess()
+  const [days, setDays] = useState<30 | 90>(30)
+  const requests = all.filter((r) => daysSince(r.createdAt) <= days)
   const fix = (n: number | null) => (n === null ? '—' : n.toFixed(1))
+  const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : '—')
+
+  const weeks = Math.ceil(days / 7)
+  const weekly = Array.from({ length: weeks }, (_, i) => {
+    const ago = weeks - 1 - i
+    const start = new Date(Date.now() - (ago * 7 + 6) * 86_400_000)
+    return { label: fmtShort(start.toISOString()), n: requests.filter((r) => Math.floor(daysSince(r.createdAt) / 7) === ago).length }
+  })
+  const demand = [...new Set(requests.map((r) => r.serviceName))]
+    .map((label) => ({ label, n: requests.filter((r) => r.serviceName === label).length }))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 5)
+  const open = requests.filter(myTurn)
+  const load = isSuper ? [] : [...staff.filter((x) => x.dept === dept).map((x) => ({ label: x.name, n: open.filter((r) => assigneeOf(r) === x.id).length })), { label: 'بلا مسؤول', n: open.filter((r) => !assigneeOf(r)).length }]
+  const mine = (isSuper ? offices : [dept as OfficeId]).map((d) => deptStats(requests, d))
+  const late = open.filter((r) => overdueBy(r) > 0).length
+  const sum = (k: 'closed' | 'onTime') => mine.reduce((n, x) => n + x[k], 0)
+  // متوسط موزون بعدد الطلبات، لا متوسط متوسطات الإدارات
+  const took = mine.reduce((n, x) => n + (x.days ?? 0) * x.closed, 0)
+  const rated = requests.filter((r) => r.rating && (isSuper || deptOfRequest(r) === dept))
+
   const rows = (isSuper ? offices : [dept as OfficeId]).map((d) => {
     const s = deptStats(requests, d)
-    return { d, late: s.overdue, cells: [depts[d].name, s.open, s.overdue, s.closed, fix(s.days), fix(s.rating)] }
+    return { d, s, late: s.overdue, cells: [depts[d].name, s.open, s.overdue, s.closed, pct(s.onTime, s.closed), fix(s.days), fix(s.rating)] }
   })
   const download = () => {
     // BOM ليقرأ Excel العربية بشكل صحيح
@@ -156,13 +201,61 @@ export function Reports() {
       <PageTitle
         back={false}
         title="التقارير"
-        subtitle="المتأخرة: تجاوزت المدة المستهدفة للخدمة ولم تُحسم"
+        subtitle="حسب تاريخ تقديم الطلب"
         action={
           <Btn tone="ghost" onClick={download}>
             <Download size={18} aria-hidden /> تنزيل لـ Excel
           </Btn>
         }
       />
+      <div className="mb-4">
+        <Segmented label="الفترة" value={String(days)} onChange={(v) => setDays(+v as 30 | 90)} items={Object.entries(periods).map(([value, label]) => ({ value, label }))} />
+      </div>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="أُنجزت في مدتها" value={pct(sum('onTime'), sum('closed'))} note={`${sum('onTime')} من ${sum('closed')}`} />
+        <Stat label="متوسط الإنجاز" value={sum('closed') ? `${(took / sum('closed')).toFixed(1)} يوم` : '—'} />
+        <Stat label="متأخرة الآن" value={String(late)} note={`من ${open.length} مفتوحة`} />
+        <Stat label="رضا الطلاب" value={rated.length ? `${(rated.reduce((n, r) => n + r.rating!, 0) / rated.length).toFixed(1)} من 5` : '—'} note={rated.length ? plural(rated.length, ['', 'تقييم واحد', 'تقييمان', 'تقييمات', 'تقييمًا']) : undefined} />
+      </dl>
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-2">
+        <div className="min-w-0 space-y-3">
+        <ChartCard title="الطلبات الواردة كل أسبوع" table={{ cols: ['الأسبوع', 'الطلبات'], rows: weekly.map((w) => [w.label, w.n]) }}>
+          <Columns data={weekly} unit={nRequests} />
+        </ChartCard>
+        {demand.length > 0 && (
+          <ChartCard title="الأكثر طلبًا" table={{ cols: ['الخدمة', 'الطلبات'], rows: demand.map((d) => [d.label, d.n]) }}>
+            <Bars rows={demand.map((d) => ({ label: d.label, parts: [{ label: 'طلبات', n: d.n, cls: 'bg-chart' }] }))} />
+          </ChartCard>
+        )}
+        </div>
+        {isSuper ? (
+          <ChartCard
+            title="المفتوح في كل إدارة"
+            note="الطلب المشترك يُحسب في كل إدارة تنتظره"
+            legend={[
+              { label: 'ضمن المدة', cls: 'bg-chart' },
+              { label: 'متأخر', cls: 'bg-chart-late' },
+            ]}
+            table={{ cols: ['الإدارة', 'ضمن المدة', 'متأخر'], rows: rows.map((r) => [depts[r.d].name, r.s.open - r.s.overdue, r.s.overdue]) }}
+          >
+            <Bars
+              rows={rows.map((r) => ({
+                label: depts[r.d].name,
+                to: `/admin/requests?dept=${r.d}`,
+                parts: [
+                  { label: 'ضمن المدة', n: r.s.open - r.s.overdue, cls: 'bg-chart' },
+                  { label: 'متأخر', n: r.s.overdue, cls: 'bg-chart-late' },
+                ],
+              }))}
+            />
+          </ChartCard>
+        ) : (
+          <ChartCard title="الطلبات المفتوحة على كل موظف" table={{ cols: ['الموظف', 'المفتوحة'], rows: load.map((x) => [x.label, x.n]) }}>
+            <Bars rows={load.map((x) => ({ label: x.label, parts: [{ label: 'مفتوحة', n: x.n, cls: 'bg-chart' }] }))} />
+          </ChartCard>
+        )}
+      </div>
+      <h2 className="mt-10 mb-2 text-lg font-bold">التفاصيل</h2>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="جدول أداء الإدارات">
         <table className="w-full min-w-[40rem] text-sm">
           <thead>

@@ -83,6 +83,11 @@
 | `transferRequest()` / `transferTicket()` | `POST .../{id}/transfer` | الإدارة المستلمة، ولا يُسمح به للطلبات السرية |
 | `addInternalNote()` | `POST /api/v1/admin/requests/{id}/notes` | الإدارات المشاركة في الطلب |
 | `setAppointment()` | `PATCH /api/v1/admin/appointments/{id}` | إدارة الموعد |
+| `assign()` | `PUT /api/v1/admin/requests/assignee` `{ ids, dept, staffId }` | الإدارة لطلباتها، أو المدير العام |
+| `setService()` | `PUT /api/v1/admin/services/{id}` `{ paused, sla }` | إدارة الخدمة أو المدير العام. السيرفر يرفض الطلبات الجديدة على خدمة موقوفة |
+| `saveTemplate()` / `deleteTemplate()` | `POST/PUT/DELETE /api/v1/admin/templates` | الإدارة لردودها |
+| `sendAlert()` مع `audience` | `POST /api/v1/admin/alerts` `{ text, level, audience }` | السيرفر يحدد المستلمين ولا يعيد التنبيه لغيرهم |
+| ملف الطالب | `GET /api/v1/admin/students/{id}` | يعيد ما يخص إدارة السائل فقط. لا يذكر وجود طلب سري لغير إدارته، ولا حتى للمدير العام |
 | `setAccess()` | `PUT /api/v1/admin/access/{dept}` | المدير العام |
 
 **ما يجب أن يفرضه السيرفر** (إخفاء العناصر في الواجهة ليس حماية):

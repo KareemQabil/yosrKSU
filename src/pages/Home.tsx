@@ -8,7 +8,7 @@ import { cx, SectionTitle } from '../components/ui'
 import { Yosr } from '../components/Yosr'
 import { depts } from '../data/departments'
 import { documents } from '../data/operations'
-import { serviceById, services } from '../data/services'
+import { serviceById, liveServices } from '../data/services'
 import { daysUntil } from '../lib/access'
 import { draftIds } from '../lib/drafts'
 import { fmtDay, inDays, isOpen, nReplies, nVotes, plural } from '../lib/format'
@@ -142,7 +142,7 @@ export default function Home() {
             </Link>
             <div className="grid grid-cols-3 gap-6 sm:flex sm:gap-10">
               {[
-                { to: '/new', label: 'خدمات متاحة', n: services.filter((s) => !s.blockedReason).length },
+                { to: '/new', label: 'خدمات متاحة', n: liveServices().filter((s) => !s.blockedReason).length },
                 { to: '/requests?tab=approved', label: 'طلبات معتمدة', n: count('approved') },
                 { to: '/requests?tab=rejected', label: 'طلبات مرفوضة', n: count('rejected') },
               ].map((s) => (

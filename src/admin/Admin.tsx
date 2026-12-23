@@ -1,4 +1,4 @@
-import { BarChart3, Bell, CalendarClock, ChevronLeft, Eye, FileText, Headset, History, KeyRound, LayoutDashboard, Lightbulb, LogOut, MessagesSquare, Newspaper, Users, Vote, type LucideIcon } from 'lucide-react'
+import { BarChart3, Bell, CalendarClock, ChevronLeft, Eye, FileText, Headset, History, KeyRound, LayoutDashboard, Lightbulb, LogOut, MessagesSquare, Newspaper, SlidersHorizontal, Users, Vote, type LucideIcon } from 'lucide-react'
 import { Link, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { DemoStrip, SkipLink, useRouteFocus } from '../components/AppShell'
 import { cx, Logo, PageTitle, ThemeToggle } from '../components/ui'
@@ -11,6 +11,7 @@ import { useStore } from '../lib/store'
 import { Alerts, Polls, Posts } from './Content'
 import { Access, AppointmentsAdmin, Audit, Reports, StudentsAdmin } from './Manage'
 import { RequestsAdmin } from './Requests'
+import { ServicesAdmin } from './Services'
 import { CareInbox, Forum, IdeasAdmin, isReported } from './Students'
 
 /** need: الصلاحية المطلوبة، أو 'super' لما يخص المدير العام وحده */
@@ -20,6 +21,7 @@ const pages: { to: string; label: string; icon: LucideIcon; need?: Perm | 'super
   { to: '/admin/care', label: 'المحادثات', icon: Headset, need: 'care', el: <CareInbox /> },
   { to: '/admin/appointments', label: 'المواعيد', icon: CalendarClock, need: 'appointments', el: <AppointmentsAdmin /> },
   { to: '/admin/students', label: 'سجل الطلاب', icon: Users, need: 'students', el: <StudentsAdmin /> },
+  { to: '/admin/services', label: 'الخدمات والردود', icon: SlidersHorizontal, need: 'requests', el: <ServicesAdmin /> },
   { to: '/admin/reports', label: 'التقارير', icon: BarChart3, need: 'reports', el: <Reports /> },
   { to: '/admin/posts', label: 'المحتوى', icon: Newspaper, need: 'content', el: <Posts /> },
   { to: '/admin/alerts', label: 'التنبيهات', icon: Bell, need: 'alerts', el: <Alerts /> },

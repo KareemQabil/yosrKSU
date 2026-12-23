@@ -25,6 +25,10 @@
   --color-accent: #0a7cb3;
   --color-warn: #e8a100;
 
+  /* الرسوم: فُحص تباعد اللونين لعمى الألوان على الخلفيتين */
+  --color-chart: #0a7cb3;
+  --color-chart-late: #c00000;
+
   /* surfaces & text (light) */
   --color-canvas: #f7f8f9;
   --color-surface: #ffffff;
@@ -72,6 +76,8 @@
   --color-card: #14191d;
   --color-ink: #e8eef3;
   --color-muted: #9aa7b3;
+  --color-chart: #2f94cc;
+  --color-chart-late: #e25555;
 
   --color-ksu-ink: #4cc3f5;
   --color-ok-ink: #62dd96;

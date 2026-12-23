@@ -3,6 +3,7 @@ import { Bell, CalendarDays, FileText, House, LogOut, Menu, MessagesSquare, News
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useDialog } from '../lib/a11y'
+import { inAudience } from '../lib/access'
 import { toneCls } from '../lib/sections'
 import { useStore } from '../lib/store'
 import { SearchSheet } from './SearchSheet'
@@ -55,8 +56,8 @@ export function DemoStrip() {
 
 /** تنبيهات الإدارة المهمة: تبقى ظاهرة حتى يغلقها الطالب أو تنهيها الإدارة */
 function AlertBar() {
-  const { alerts, run } = useStore()
-  const shown = alerts.filter((a) => a.active && !a.dismissed)
+  const { alerts, student, personal, run } = useStore()
+  const shown = alerts.filter((a) => a.active && !a.dismissed && inAudience(a.audience, student, personal))
   if (!shown.length) return null
   return (
     <section aria-label="تنبيهات مهمة" className="mb-8 space-y-2">

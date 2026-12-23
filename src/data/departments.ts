@@ -1,4 +1,4 @@
-import type { DeptId, Operations, Perm } from './types'
+import type { DeptId, Operations, Perm, StaffMember } from './types'
 
 export const depts: Record<DeptId, { name: string; about: string }> = {
   super: { name: 'المدير العام', about: 'يرى كل الإدارات ويضبط صلاحياتها' },
@@ -37,6 +37,20 @@ export const defaultAccess: Operations['access'] = {
   activities: [...service, 'content', 'alerts', 'forum', 'ideas', 'polls'],
   support: [...service, 'students', 'forum'],
 }
+
+/** أسماء وهمية. الأول في كل إدارة هو الموظف الحالي في العرض */
+export const staff: StaffMember[] = (
+  [
+    ['visa', 'سعد الحربي', 'منى العتيبي', 'فهد الدوسري'],
+    ['housing', 'ماجد القحطاني', 'سارة الشهري'],
+    ['finance', 'نواف المطيري', 'هند الغامدي'],
+    ['academic', 'ريم الزهراني', 'خالد السبيعي'],
+    ['health', 'لمى العنزي', 'بدر الشمري'],
+    ['activities', 'عبدالعزيز التميمي', 'نورة العمري'],
+    ['support', 'أمل البقمي', 'تركي الرشيد'],
+  ] as [OfficeId, ...string[]][]
+).flatMap(([dept, ...names]) => names.map((name, i) => ({ id: `${dept}-${i + 1}`, name, dept })))
+export const staffName = (id?: string) => staff.find((s) => s.id === id)?.name
 
 /** موضوع المحادثة يحدد الإدارة التي تستلمها */
 export const careTopics: Record<string, OfficeId> = {

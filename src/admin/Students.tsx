@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Btn, ConfirmBtn, cx, EmptyState, Field, List, PageTitle, Segmented, Sheet } from '../components/ui'
 import { depts, offices, type OfficeId } from '../data/departments'
 import type { CareTicket, Idea, IdeaStatus, Topic } from '../data/types'
@@ -8,6 +9,7 @@ import { useStore } from '../lib/store'
 import { useToast } from '../lib/toast'
 import { ideaStatus } from '../pages/Ideas'
 import { openMeetups } from '../pages/Meetups'
+import { TemplatePicker } from './Services'
 
 export const isReported = (t: Topic) => !!t.reported || t.replies.some((r) => r.reported)
 
@@ -17,7 +19,8 @@ const rowBtn = 'min-h-11 rounded-xl px-3 text-sm font-semibold hover:bg-ink/5'
 
 export function CareInbox() {
   const { tickets, nameOf, isSuper } = useAccess()
-  const [openId, setOpenId] = useState<number | null>(null)
+  const [params] = useSearchParams()
+  const [openId, setOpenId] = useState<number | null>(Number(params.get('open')) || null)
   const list = [...tickets].sort((a, b) => Number(needsReply(b)) - Number(needsReply(a)))
   const selected = tickets.find((t) => t.id === openId)
   return (
@@ -49,6 +52,7 @@ export function CareInbox() {
 }
 
 function TicketThread({ t, onMoved }: { t: CareTicket; onMoved: () => void }) {
+  const { nameOf } = useAccess()
   const { run } = useStore()
   const toast = useToast()
   const owner = deptOfTicket(t)
@@ -78,6 +82,7 @@ function TicketThread({ t, onMoved }: { t: CareTicket; onMoved: () => void }) {
             setText('')
           }}
         >
+          <TemplatePicker dept={owner} name={nameOf(t)} onPick={(x) => setText(text.trim() ? `${text}\n${x}` : x)} />
           <Field label="ردك">{(p) => <textarea {...p} rows={3} className={cx(p.className, 'py-3')} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
           <div className="flex gap-3">
             <Btn type="submit" disabled={!text.trim()} className="flex-1">

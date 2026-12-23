@@ -33,9 +33,9 @@ const closed = (days: number, took: number, rating?: number): Partial<StudentReq
 
 export const operations: Operations = {
   queue: [
-    req(150001, 79, 'تجديد إقامة', 5, 0, { answers: { notes: 'سفري بعد أسبوعين' }, internalNotes: [{ at: at(-2), dept: 'visa', text: 'الإقامة تنتهي خلال أيام، أولوية.' }] }),
+    req(150001, 79, 'تجديد إقامة', 5, 0, { assignees: { visa: 'visa-1' }, answers: { notes: 'سفري بعد أسبوعين' }, internalNotes: [{ at: at(-2), dept: 'visa', text: 'الإقامة تنتهي خلال أيام، أولوية.' }] }),
     req(150002, 51, 'تأشيرة الخروج والعودة', 1, 3, { answers: { destination: 'تركيا', leave: '2027-01-08', return: '2027-01-22' } }),
-    req(150003, 311, 'صيانة غرفة', 6, 1, { answers: { type: 'تكييف', details: 'المكيف لا يعمل منذ يومين.' } }),
+    req(150003, 311, 'صيانة غرفة', 6, 1, { assignees: { housing: 'housing-2' }, answers: { type: 'تكييف', details: 'المكيف لا يعمل منذ يومين.' } }),
     req(150004, 311, 'صيانة غرفة', 1, 6, { answers: { type: 'إنترنت', details: 'لا توجد شبكة في الدور الثالث.' } }),
     req(150005, 321, 'مراجعة مكافأة متأخرة أو ناقصة', 2, 2, { answers: { month: 'نوفمبر' } }),
     req(150006, 333, 'إفادة طالب أو خطاب تعريف', 0, 4, { answers: { to: 'السفارة', lang: 'الإنجليزية' } }),
@@ -71,6 +71,17 @@ export const operations: Operations = {
   ],
   journeyDone: ['flight', 'docs', 'medical', 'iqama', 'bank'],
   access: defaultAccess,
+  serviceSettings: {},
+  templates: [
+    { id: 1, dept: 'visa', title: 'إفادة الكلية ناقصة', text: 'أهلًا {الاسم}، أرفق إفادة موافقة الكلية على السفر ثم أعد إرسال الطلب.' },
+    { id: 2, dept: 'visa', title: 'موعد البصمة', text: 'أهلًا {الاسم}، احجز موعدًا للبصمة من صفحة «مواعيدي» وأحضر أصل الجواز.' },
+    { id: 3, dept: 'housing', title: 'زيارة الفني', text: 'أهلًا {الاسم}، سيزورك الفني خلال يومي عمل بين التاسعة والواحدة. يكفي وجود أحد زملائك في الغرفة.' },
+    { id: 4, dept: 'housing', title: 'تسليم الغرفة', text: 'أهلًا {الاسم}، سلّم مفتاح الغرفة لمشرف الدور ليكتمل إخلاء طرفك من السكن.' },
+    { id: 5, dept: 'finance', title: 'شهادة الآيبان', text: 'أهلًا {الاسم}، أرفق شهادة آيبان حديثة باسمك من البنك.' },
+    { id: 6, dept: 'academic', title: 'استلام الإفادة', text: 'أهلًا {الاسم}، إفادتك جاهزة للاستلام من مكتب الشؤون الأكاديمية.' },
+    { id: 7, dept: 'health', title: 'تأكيد الموعد', text: 'أهلًا {الاسم}، حددنا لك جلسة. إن لم يناسبك الوقت فاختر غيره من صفحة «مواعيدي».' },
+    { id: 8, dept: 'support', title: 'مستندات الحالة', text: 'أهلًا {الاسم}، أرفق ما يثبت الحالة، مثل فاتورة أو تقرير، لنتمكن من دراستها.' },
+  ],
   audit: [
     { id: 1, at: at(-2, 9), dept: 'housing', text: 'أنهت خطوتها في الطلب 150008' },
     { id: 2, at: at(-1, 12), dept: 'academic', text: 'أنهت خطوتها في الطلب 150008' },

@@ -58,6 +58,8 @@ export interface Service {
   dept?: DeptId
   /** المهلة المستهدفة بالأيام قبل اعتبار الطلب متأخراً */
   sla?: number
+  /** أوقفتها الإدارة مؤقتًا */
+  paused?: boolean
   /** إدارات يجب أن توافق كلها قبل اعتماد الطلب */
   workflow?: DeptId[]
   /** محتوى الطلب تراه الإدارة المختصة فقط، ولا يراه حتى المدير العام */
@@ -86,6 +88,8 @@ export interface StudentRequest {
   steps?: RequestStep[]
   /** للموظفين فقط: لا يعيدها السيرفر للطالب */
   internalNotes?: InternalNote[]
+  /** الموظف المسؤول داخل كل إدارة */
+  assignees?: Partial<Record<DeptId, string>>
   /** غير موجود = الطالب الحالي */
   student?: StudentRef
 }
@@ -162,6 +166,8 @@ export interface Alert {
   at: string
   active: boolean
   dismissed?: boolean
+  /** كلية أو بلد، وغير موجود = الجميع */
+  audience?: string
 }
 
 export interface Reply {
@@ -292,6 +298,27 @@ export interface StudentRecord extends StudentRef {
   iqamaExpires: string
 }
 
+export interface StaffMember {
+  id: string
+  name: string
+  dept: DeptId
+}
+
+export interface ReplyTemplate {
+  id: number
+  dept: DeptId
+  title: string
+  /** {الاسم} يُستبدل باسم الطالب الأول */
+  text: string
+}
+
+/** ما تضبطه الإدارة في خدماتها دون تعديل الكود */
+export interface ServiceSetting {
+  /** سبب الإيقاف المؤقت كما يراه الطالب */
+  paused?: string
+  sla?: number
+}
+
 /** خطوة إدارة واحدة في طلب يمر على عدة إدارات (مثل إخلاء الطرف) */
 export interface RequestStep {
   dept: DeptId
@@ -374,4 +401,6 @@ export interface Operations {
   journeyDone: string[]
   access: Record<Exclude<DeptId, 'super'>, Perm[]>
   audit: AuditEntry[]
+  templates: ReplyTemplate[]
+  serviceSettings: Record<number, ServiceSetting>
 }

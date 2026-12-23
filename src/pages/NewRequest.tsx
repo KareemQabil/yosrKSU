@@ -3,7 +3,7 @@ import { BedDouble, BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, Gra
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Btn, Card, ChoiceChips, cx, PageTitle, Sheet } from '../components/ui'
-import { categories, deptOfService, serviceById, services } from '../data/services'
+import { categories, deptOfService, serviceById, liveServices } from '../data/services'
 import type { FormField, Service, ServiceCategory, StudentRequest } from '../data/types'
 import { isOpen } from '../lib/format'
 import { Lottie } from '../components/Lottie'
@@ -33,7 +33,7 @@ export default function NewRequest() {
 
 function Wizard() {
   const [params, setParams] = useSearchParams()
-  const { requests, createRequest, resubmit } = useStore()
+  const { requests, serviceSettings, createRequest, resubmit } = useStore()
   // ?edit=رقم: تعديل طلب أُعيد للطالب مع بقاء رقمه
   const editing = requests.find((r) => r.id === Number(params.get('edit')) && r.status === 'returned' && !r.steps)
   const preset = editing ? undefined : serviceById(Number(params.get('service')))
@@ -62,7 +62,7 @@ function Wizard() {
     window.scrollTo({ top: 0 })
   }, [active, done])
 
-  const filtered = useMemo(() => services.filter((s) => (cat === 'all' || s.category === cat) && (!q.trim() || matches(`${s.name} ${categories[s.category].title}`, q))), [cat, q])
+  const filtered = useMemo(() => liveServices().filter((s) => (cat === 'all' || s.category === cat) && (!q.trim() || matches(`${s.name} ${categories[s.category].title}`, q))), [cat, q, serviceSettings])
 
   if (done)
     return (
@@ -130,7 +130,7 @@ function Wizard() {
             (s) =>
               s && (
                 <li key={s.id}>
-                  <button onClick={() => setActive(s)} className="flex min-h-14 w-full items-center gap-3 rounded-card bg-warn-50 px-5 py-3 text-start">
+                  <button onClick={() => choose(s)} className="flex min-h-14 w-full items-center gap-3 rounded-card bg-warn-50 px-5 py-3 text-start">
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs text-warn-ink">بدأته ولم ترسله</span>
                       <span className="font-semibold">{s.name}</span>
@@ -167,7 +167,7 @@ function Wizard() {
                       <span className="min-w-0 flex-1">
                         <span className={cx('block font-semibold', s.blockedReason && 'text-muted')}>{s.name}</span>
                         <span className="mt-0.5 block text-xs text-muted">
-                          {s.blockedReason ? 'غير متاحة لحسابك' : s.eta ? `المدة المتوقعة: ${s.eta}` : 'متاحة'}
+                          {s.paused ? 'متوقفة مؤقتًا' : s.blockedReason ? 'غير متاحة لحسابك' : s.eta ? `المدة المتوقعة: ${s.eta}` : 'متاحة'}
                           {s.paid && ' · باشتراك'}
                         </span>
                       </span>

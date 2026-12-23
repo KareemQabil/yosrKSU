@@ -2,7 +2,7 @@ import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { guide } from '../data/operations'
-import { services } from '../data/services'
+import { liveServices } from '../data/services'
 import { statusMeta } from '../lib/format'
 import { useStore } from '../lib/store'
 import { matches } from '../lib/text'
@@ -47,7 +47,7 @@ function Results({ onPick }: { onPick: () => void }) {
   const { posts, topics, requests } = useStore()
   const [q, setQ] = useState('')
   const all: { label: string; hits: Hit[] }[] = [
-    { label: 'خدمات', hits: services.map((s) => ({ to: `/new?service=${s.id}`, title: s.name, meta: s.blockedReason ? 'غير متاحة لحسابك' : s.eta })) },
+    { label: 'خدمات', hits: liveServices().map((s) => ({ to: `/new?service=${s.id}`, title: s.name, meta: s.paused ? 'متوقفة مؤقتًا' : s.blockedReason ? 'غير متاحة لحسابك' : s.eta })) },
     { label: 'صفحات', hits: pages },
     { label: 'طلباتي', hits: requests.map((r) => ({ to: `/requests?tab=all&open=${r.id}`, title: r.serviceName, meta: `#${r.id} · ${statusMeta[r.status].label}`, also: String(r.id) })) },
     { label: 'إجابات', hits: guide.map((g) => ({ to: `/guide?open=${g.id}`, title: g.q.ar, also: `${g.a.ar} ${g.q.en} ${g.a.en}` })) },

@@ -1,21 +1,26 @@
 import { LockKeyhole } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Btn, cx, EmptyState, Field, inputCls, List, PageTitle, Segmented, Sheet, StatusBadge, tones } from '../components/ui'
-import { depts, offices, type OfficeId } from '../data/departments'
+import { depts, offices, staff, staffName, type OfficeId } from '../data/departments'
 import { serviceById } from '../data/services'
-import type { RequestStatus, StudentRequest } from '../data/types'
+import type { DeptId, RequestStatus, StudentRequest } from '../data/types'
 import { deptOfRequest, isConfidential, overdueBy, useAccess } from '../lib/access'
 import { fmtDate, nDays, statusMeta } from '../lib/format'
 import { useStore } from '../lib/store'
 import { useToast } from '../lib/toast'
+import { TemplatePicker } from './Services'
 
-type Tab = 'pending' | 'late' | 'all'
+type Tab = 'pending' | 'mine' | 'late' | 'all'
+const tabIds: Tab[] = ['pending', 'mine', 'late', 'all']
 
 export function RequestsAdmin() {
-  const { requests, myTurn, isSuper, canRead, nameOf } = useAccess()
+  const { requests, myTurn, isSuper, canRead, nameOf, dept, me, assigneeOf } = useAccess()
+  const { run } = useStore()
+  const toast = useToast()
+  const [picked, setPicked] = useState<number[]>([])
   const [params, setParams] = useSearchParams()
-  const tab = (['pending', 'late', 'all'].includes(params.get('tab') ?? '') ? params.get('tab') : 'pending') as Tab
+  const tab = tabIds.find((t) => t === params.get('tab')) ?? 'pending'
   const office = (params.get('dept') ?? '') as OfficeId | ''
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<number | null>(null)
@@ -34,10 +39,14 @@ export function RequestsAdmin() {
     .sort((a, b) => overdueBy(b) - overdueBy(a) || a.createdAt.localeCompare(b.createdAt))
   const lists: Record<Tab, StudentRequest[]> = {
     pending: scope.filter(myTurn),
+    mine: scope.filter((r) => myTurn(r) && !!me && assigneeOf(r) === me),
     late: scope.filter((r) => myTurn(r) && overdueBy(r) > 0),
     all: [...scope].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   }
   const selected = requests.find((r) => r.id === openId)
+  // التحديد يخص ما هو ظاهر الآن فقط
+  const chosen = lists[tab].filter((r) => picked.includes(r.id) && myTurn(r))
+  const startable = chosen.filter((r) => r.status === 'submitted' && !r.steps)
 
   return (
     <>
@@ -61,22 +70,65 @@ export function RequestsAdmin() {
         onChange={(v) => set('tab', v)}
         items={[
           { value: 'pending', label: isSuper ? 'مفتوحة' : 'تنتظر قرارك', count: lists.pending.length },
+          ...(me ? [{ value: 'mine' as const, label: 'المسندة لي', count: lists.mine.length }] : []),
           { value: 'late', label: 'متأخرة', count: lists.late.length },
           { value: 'all', label: 'الكل', count: lists.all.length },
         ]}
       />
+      {!isSuper && chosen.length > 0 && (
+        <div className="sticky top-17 z-20 mt-4 flex flex-wrap items-center gap-2 rounded-card bg-sky p-3">
+          <b className="px-2 text-sm">المحدد: {chosen.length}</b>
+          <select
+            aria-label="إسناد المحدد إلى"
+            value=""
+            onChange={(e) => {
+              run((api) => api.assign(chosen.map((r) => r.id), dept, e.target.value))
+              toast(`أُسند المحدد إلى ${staffName(e.target.value)}`)
+              setPicked([])
+            }}
+            className={cx(inputCls, 'w-auto flex-1')}
+          >
+            <option value="" disabled>
+              إسناد إلى
+            </option>
+            {staff.filter((x) => x.dept === dept).map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+          {startable.length > 0 && (
+            <Btn
+              onClick={() => {
+                run((api) => startable.forEach((r) => api.setRequestStatus(r.id, 'in_review')))
+                toast('بدأت دراسة الطلبات ووصل الإشعار إلى أصحابها')
+                setPicked([])
+              }}
+            >
+              بدء الدراسة ({startable.length})
+            </Btn>
+          )}
+        </div>
+      )}
       <div className="mt-4">
         {lists[tab].length ? (
           <List>
             {lists[tab].map((r) => {
               const late = myTurn(r) ? overdueBy(r) : 0
               return (
-                <li key={r.id}>
-                  <button onClick={() => setOpenId(r.id)} className="flex min-h-16 w-full items-center gap-3 py-3 text-start hover:bg-ink/[0.02]">
+                <li key={r.id} className="flex items-center">
+                  {!isSuper && myTurn(r) && (
+                    <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
+                      <span className="sr-only">تحديد الطلب {r.id}</span>
+                      <input type="checkbox" className="size-5 accent-ksu" checked={picked.includes(r.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, r.id] : picked.filter((x) => x !== r.id))} />
+                    </label>
+                  )}
+                  <button onClick={() => setOpenId(r.id)} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 text-start hover:bg-ink/[0.02]">
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{r.serviceName}</span>
                       <span className="text-xs text-muted">
                         {canRead(r) ? nameOf(r) : 'طلب سري'} · <span dir="ltr">#{r.id}</span> · {isSuper ? depts[deptOfRequest(r)].name : fmtDate(r.createdAt)}
+                        {myTurn(r) && canRead(r) && ` · ${staffName(assigneeOf(r)) ?? 'بلا مسؤول'}`}
                       </span>
                     </span>
                     <span className="flex flex-col items-end gap-1">
@@ -89,7 +141,7 @@ export function RequestsAdmin() {
             })}
           </List>
         ) : (
-          <EmptyState pose={s ? 'think' : 'celebrate'} title={s ? 'لا توجد نتائج' : tab === 'late' ? 'لا يوجد أي تأخير' : 'لا توجد طلبات معلّقة'} />
+          <EmptyState pose={s ? 'think' : 'celebrate'} title={s ? 'لا توجد نتائج' : tab === 'late' ? 'لا يوجد أي تأخير' : tab === 'mine' ? 'لا يوجد طلب مسند إليك' : 'لا توجد طلبات معلّقة'} />
         )}
       </div>
       <Sheet open={!!selected} onClose={() => setOpenId(null)} title={selected?.serviceName}>
@@ -99,8 +151,10 @@ export function RequestsAdmin() {
   )
 }
 
-function RequestPanel({ r, onClose }: { r: StudentRequest; onClose: () => void }) {
-  const { dept, isSuper, canRead, nameOf, myTurn } = useAccess()
+export function RequestPanel({ r, onClose }: { r: StudentRequest; onClose: () => void }) {
+  const { dept, isSuper, can, canRead, nameOf, myTurn, assigneeOf } = useAccess()
+  const { student, run } = useStore()
+  const assignFor: DeptId = isSuper ? deptOfRequest(r) : dept
   const fields = serviceById(r.serviceId)?.fields
 
   if (!canRead(r))
@@ -118,9 +172,30 @@ function RequestPanel({ r, onClose }: { r: StudentRequest; onClose: () => void }
   return (
     <div className="space-y-6 pb-4">
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-        <StatusBadge status={r.status} /> {nameOf(r)}
+        <StatusBadge status={r.status} />
+        {can('students') ? (
+          <Link to={`/admin/students?id=${r.student?.id ?? student?.id}`} onClick={onClose} className="inline-flex min-h-11 items-center font-bold text-ksu-ink underline-offset-4 hover:underline">
+            {nameOf(r)}
+          </Link>
+        ) : (
+          nameOf(r)
+        )}
         {r.student && ` · ${r.student.country} · ${r.student.college}`} · <span dir="ltr">#{r.id}</span>
       </p>
+      {myTurn(r) && (
+        <Field label="المسؤول عن الطلب">
+          {(p) => (
+            <select {...p} value={assigneeOf(r) ?? ''} onChange={(e) => run((api) => api.assign([r.id], assignFor, e.target.value || undefined))}>
+              <option value="">بلا مسؤول</option>
+              {staff.filter((x) => x.dept === assignFor).map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
       {r.answers && Object.keys(r.answers).length > 0 && (
         <dl className="divide-y divide-ink/8 border-y border-ink/8 text-sm">
           {Object.entries(r.answers).map(([k, v]) => (
@@ -165,7 +240,7 @@ function RequestPanel({ r, onClose }: { r: StudentRequest; onClose: () => void }
 
 /** قرار إدارة واحدة ضمن طلب يمر على عدة إدارات */
 function StepDecision({ r, onDone }: { r: StudentRequest; onDone: () => void }) {
-  const { dept, name } = useAccess()
+  const { dept, name, nameOf } = useAccess()
   const { run } = useStore()
   const toast = useToast()
   const [note, setNote] = useState('')
@@ -179,6 +254,7 @@ function StepDecision({ r, onDone }: { r: StudentRequest; onDone: () => void }) 
   return (
     <section className="space-y-4 rounded-card bg-sky p-5">
       <h3 className="font-bold">قرار {name}</h3>
+      <TemplatePicker dept={dept} name={nameOf(r)} onPick={setNote} />
       <Field label="ملاحظة للطالب" hint="إلزامية إذا كان على الطالب إجراء" error={tried && !note.trim() && 'اكتب المطلوب من الطالب بوضوح'}>
         {(p) => <textarea {...p} rows={2} className={cx(p.className, 'py-3')} value={note} onChange={(e) => setNote(e.target.value)} />}
       </Field>
@@ -197,6 +273,7 @@ function StepDecision({ r, onDone }: { r: StudentRequest; onDone: () => void }) 
 const decisions: RequestStatus[] = ['in_review', 'awaiting_payment', 'approved', 'returned', 'rejected']
 
 function Decision({ r, onDone }: { r: StudentRequest; onDone: () => void }) {
+  const { nameOf } = useAccess()
   const { run } = useStore()
   const toast = useToast()
   const [status, setStatus] = useState<RequestStatus | ''>('')
@@ -233,6 +310,7 @@ function Decision({ r, onDone }: { r: StudentRequest; onDone: () => void }) {
           </select>
         )}
       </Field>
+      <TemplatePicker dept={deptOfRequest(r)} name={nameOf(r)} onPick={setNote} />
       <Field label={needsNote ? 'السبب' : 'ملاحظة للطالب (اختياري)'} error={tried && needsNote && !note.trim() && 'اكتب السبب ليعرف الطالب ما المطلوب'}>
         {(p) => <textarea {...p} rows={3} className={cx(p.className, 'py-3')} value={note} onChange={(e) => setNote(e.target.value)} />}
       </Field>
