@@ -1,4 +1,4 @@
-import { Bell, ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cx, EmptyState, List, PageTitle, Segmented } from '../components/ui'
@@ -69,7 +69,7 @@ export default function Notifications() {
       />
       <div className="mt-5">
         {list.length === 0 ? (
-          <EmptyState icon={<Bell size={28} />} title="لا توجد إشعارات" />
+          <EmptyState title="لا توجد إشعارات" />
         ) : (
           <List>
             {list.map((n) => (

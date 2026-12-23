@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { useDialog } from '../lib/a11y'
 import { statusMeta } from '../lib/format'
 import { sections, toneCls, toneFor, type SectionId } from '../lib/sections'
-import { Yosr } from './Yosr'
+import { Yosr, type Pose } from './Yosr'
 import { useTheme, type ThemeMode } from '../lib/theme'
 import type { RequestStatus } from '../data/types'
 
@@ -107,7 +107,7 @@ export function Segmented<T extends string>({
               {active && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-xl bg-ksu" transition={{ type: 'spring', bounce: 0.35, duration: 0.5 }} />}
               <span className="relative">
                 {it.label}
-                {it.count !== undefined && <span className={"ms-1.5 text-xs font-medium opacity-80 tabular-nums"}>{it.count}</span>}
+                {it.count !== undefined && <span className="ms-1.5 text-xs font-medium tabular-nums">{it.count}</span>}
               </span>
             </button>
           )
@@ -117,10 +117,10 @@ export function Segmented<T extends string>({
   )
 }
 
-export function EmptyState({ title, text, action }: { icon?: ReactNode; title: string; text?: string; action?: ReactNode }) {
+export function EmptyState({ title, text, action, pose = 'sleep' }: { pose?: Pose; title: string; text?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      <Yosr mood="calm" className="mb-4 size-16" />
+      <Yosr pose={pose} className="mb-5 h-32" />
       <h2 className="text-lg font-bold">{title}</h2>
       {text && <p className="mt-1 max-w-xs text-sm text-muted">{text}</p>}
       {action && <div className="mt-6">{action}</div>}

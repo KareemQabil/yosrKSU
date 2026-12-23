@@ -1,4 +1,3 @@
-import { Building2, GraduationCap, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Avatar, EmptyState, InfoRow, PageTitle, Segmented } from '../components/ui'
 import { useStore } from '../lib/store'
@@ -52,11 +51,11 @@ export default function StudentInfo() {
             ))}
           </dl>
         ) : tab === 'family' ? (
-          <EmptyState icon={<Users size={28} />} title="لا توجد بيانات عائلة" text="هذه الخدمة خاصة بالطلبة الذين لديهم أسرهم في المملكة ويسكنون معهم خارج السكن الجامعي." />
+          <EmptyState title="لا توجد بيانات عائلة" text="هذه الخدمة خاصة بالطلبة الذين لديهم أسرهم في المملكة ويسكنون معهم خارج السكن الجامعي." />
         ) : tab === 'sponsor' ? (
-          <EmptyState icon={<Building2 size={28} />} title="لا يوجد معرّف مسجل" text="بيانات المعرّف (القريب) للطالب داخل المملكة — اختيارية." />
+          <EmptyState title="لا يوجد معرّف مسجل" text="بيانات المعرّف (القريب) للطالب داخل المملكة — اختيارية." />
         ) : (
-          <EmptyState icon={<GraduationCap size={28} />} title="لا توجد بيانات" />
+          <EmptyState title="لا توجد بيانات" />
         )}
       </div>
     </div>

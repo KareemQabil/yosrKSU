@@ -1,4 +1,4 @@
-import { ExternalLink, Newspaper, Search } from 'lucide-react'
+import { ExternalLink, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { EmptyState, inputCls, PageTitle, Pop, Segmented, cx } from '../components/ui'
@@ -62,7 +62,7 @@ export default function News() {
           ))}
         </ul>
       ) : (
-        <EmptyState icon={<Newspaper size={28} />} title={s ? 'لا توجد نتائج' : 'لا يوجد محتوى بعد'} />
+        <EmptyState pose={s ? 'think' : 'sleep'} title={s ? 'لا توجد نتائج' : 'لا يوجد محتوى بعد'} />
       )}
     </div>
   )

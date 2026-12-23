@@ -30,7 +30,7 @@ export interface Student {
   family: { name: string; relation: string; gender: string }[]
 }
 
-export type ServiceCategory = 'visa' | 'support' | 'activities'
+export type ServiceCategory = 'arrival' | 'visa' | 'housing' | 'finance' | 'academic' | 'health' | 'support' | 'activities' | 'departure'
 
 export interface FormField {
   key: string
@@ -53,6 +53,14 @@ export interface Service {
   blockedReason?: string
   fields: FormField[]
   eta?: string
+  /** الإدارة المسؤولة إن اختلفت عن إدارة التصنيف */
+  dept?: DeptId
+  /** المهلة المستهدفة بالأيام قبل اعتبار الطلب متأخراً */
+  sla?: number
+  /** إدارات يجب أن توافق كلها قبل اعتماد الطلب */
+  workflow?: DeptId[]
+  /** محتوى الطلب تراه الإدارة المختصة فقط، ولا يراه حتى المدير العام */
+  confidential?: boolean
 }
 
 export interface RequestEvent {
@@ -72,6 +80,13 @@ export interface StudentRequest {
   events: RequestEvent[]
   rating?: number
   answers?: Record<string, string>
+  /** إدارة حُوّل إليها الطلب بدل إدارة الخدمة */
+  dept?: DeptId
+  steps?: RequestStep[]
+  /** للموظفين فقط: لا يعيدها السيرفر للطالب */
+  internalNotes?: InternalNote[]
+  /** غير موجود = الطالب الحالي */
+  student?: StudentRef
 }
 
 export interface AppNotification {
@@ -98,6 +113,8 @@ export interface CareTicket {
   createdAt: string
   messages: ChatMessage[]
   rating?: number
+  dept?: DeptId
+  student?: StudentRef
 }
 
 export interface PersonalInfo {
@@ -197,10 +214,113 @@ export interface Poll {
   active: boolean
 }
 
-export interface Community {
+export interface Community extends Operations {
   posts: Post[]
   alerts: Alert[]
   topics: Topic[]
   ideas: Idea[]
   polls: Poll[]
+}
+
+// ── الإدارات والصلاحيات ─────────────────────────────────────────────
+
+export type DeptId = 'super' | 'visa' | 'housing' | 'finance' | 'academic' | 'health' | 'activities' | 'support'
+
+export type Perm = 'requests' | 'care' | 'appointments' | 'students' | 'reports' | 'content' | 'alerts' | 'forum' | 'ideas' | 'polls'
+
+/** ملخص الطالب كما تراه الإدارات (الحد الأدنى من البيانات) */
+export interface StudentRef {
+  id: string
+  name: string
+  country: string
+  college: string
+}
+
+export interface StudentRecord extends StudentRef {
+  /** تراه إدارة الجوازات والمدير العام فقط */
+  iqamaExpires: string
+}
+
+/** خطوة إدارة واحدة في طلب يمر على عدة إدارات (مثل إخلاء الطرف) */
+export interface RequestStep {
+  dept: DeptId
+  status: 'pending' | 'done' | 'blocked'
+  at?: string
+  note?: string
+}
+
+export interface InternalNote {
+  at: string
+  dept: DeptId
+  text: string
+}
+
+export interface Appointment {
+  id: number
+  dept: DeptId
+  at: string
+  topic: string
+  status: 'booked' | 'attended' | 'cancelled'
+  /** غير موجود = الطالب الحالي */
+  student?: StudentRef
+}
+
+export interface AuditEntry {
+  id: number
+  at: string
+  dept: DeptId
+  text: string
+}
+
+export interface StudentDocument {
+  id: string
+  name: string
+  numberMasked: string
+  expires: string
+  dept: DeptId
+  /** الخدمة التي تجدد الوثيقة */
+  serviceId?: number
+  hint: string
+}
+
+export interface Payment {
+  id: number
+  label: string
+  amount: number
+  at: string
+  status: 'paid' | 'scheduled' | 'held'
+  note?: string
+}
+
+export type Lang = 'ar' | 'en'
+export type Bilingual = Record<Lang, string>
+
+export interface JourneyTask {
+  id: string
+  dept: DeptId
+  text: Bilingual
+  serviceId?: number
+}
+export interface JourneyStage {
+  id: string
+  title: Bilingual
+  tasks: JourneyTask[]
+}
+export interface GuideEntry {
+  id: string
+  dept: DeptId
+  q: Bilingual
+  a: Bilingual
+  serviceId?: number
+}
+
+/** كل ما تتشاركه الإدارات في المنصة */
+export interface Operations {
+  /** طلبات ومحادثات بقية الطلاب، للموظفين فقط */
+  queue: StudentRequest[]
+  careQueue: CareTicket[]
+  appointments: Appointment[]
+  journeyDone: string[]
+  access: Record<Exclude<DeptId, 'super'>, Perm[]>
+  audit: AuditEntry[]
 }

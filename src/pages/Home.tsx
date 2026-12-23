@@ -5,13 +5,19 @@ import { Link } from 'react-router-dom'
 import { PollCard } from '../components/PollCard'
 import { cx, SectionTitle } from '../components/ui'
 import { Yosr } from '../components/Yosr'
+import { depts } from '../data/departments'
+import { documents } from '../data/operations'
 import { services } from '../data/services'
-import { isOpen, nReplies, nVotes, plural } from '../lib/format'
+import { daysUntil } from '../lib/access'
+import { fmtDay, inDays, isOpen, nReplies, nVotes, plural } from '../lib/format'
 import { sections, toneCls, type SectionId } from '../lib/sections'
 import { useStore } from '../lib/store'
 import { ActivityRow, upcoming } from './Activities'
 import { lastActivity } from './Community'
+import { expiringSoon } from './Documents'
+import { journeyProgress } from './Journey'
 import { byNewest } from './News'
+import { nextPayment } from './Stipend'
 
 /** مربع قسم: لونه ثابت، ومحتواه آخر ما حدث في القسم */
 function Tile({ section, to, label, title, meta, i, className }: { section: SectionId; to: string; label: string; title: string; meta: string; i: number; className?: string }) {
@@ -37,6 +43,25 @@ function Tile({ section, to, label, title, meta, i, className }: { section: Sect
         <span className="mt-1 text-xs text-ink/75">{meta}</span>
       </Link>
     </motion.div>
+  )
+}
+
+/** اختصار لخدمة شخصية: يعرض آخر وضع لها لا اسمها فقط */
+function Shortcut({ section, to, label, value, i }: { section: SectionId; to: string; label: string; value: string; i: number }) {
+  const { tone, icon: Icon } = sections[section]
+  const t = toneCls[tone]
+  return (
+    <motion.li initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0.4, duration: 0.6, delay: 0.15 + i * 0.05 }} whileHover="hover" whileTap={{ scale: 0.96 }}>
+      <Link to={to} className="flex h-full items-center gap-3 rounded-card bg-card p-4 shadow-soft">
+        <motion.span aria-hidden variants={{ hover: { rotate: -10, scale: 1.12 } }} className={cx('grid size-12 shrink-0 place-items-center rounded-2xl', t.tint, t.ink)}>
+          <Icon size={22} />
+        </motion.span>
+        <span className="min-w-0">
+          <span className="block text-xs text-muted">{label}</span>
+          <span className="line-clamp-2 text-sm leading-snug font-bold">{value}</span>
+        </span>
+      </Link>
+    </motion.li>
   )
 }
 
@@ -66,7 +91,7 @@ function greeting() {
 }
 
 export default function Home() {
-  const { student, requests, posts, topics, ideas, polls } = useStore()
+  const { student, requests, posts, topics, ideas, polls, appointments, journeyDone } = useStore()
   if (!student) return null
 
   const following = requests.filter((r) => isOpen(r.status) && r.status !== 'returned')
@@ -78,6 +103,10 @@ export default function Home() {
   const idea = [...ideas].sort((a, b) => b.votes - a.votes)[0]
   const poll = polls.find((p) => p.active)
   const count = (s: string) => requests.filter((r) => r.status === s).length
+  const journey = journeyProgress(journeyDone)
+  const meeting = appointments.filter((a) => !a.student && a.status === 'booked' && daysUntil(a.at) >= 0).sort((a, b) => a.at.localeCompare(b.at))[0]
+  const soonest = [...documents].sort((a, b) => a.expires.localeCompare(b.expires))[0]
+  const renew = documents.find((d) => d.serviceId && expiringSoon(d) && !requests.some((r) => r.serviceId === d.serviceId && isOpen(r.status)))
   const todo = Number(!!needsFix) + following.length
 
   return (
@@ -96,7 +125,10 @@ export default function Home() {
               </h1>
               <p className="mt-1">{plural(todo, ['كل طلباتك منتهية، يومك خفيف.', 'عندك طلب واحد قيد المتابعة.', 'عندك طلبان قيد المتابعة.', 'طلبات قيد المتابعة.', 'طلبًا قيد المتابعة.'])}</p>
             </div>
-            <Yosr onBlue className="size-20 shrink-0 sm:size-24" />
+            {/* دائرة فاتحة خلف الشخصية لأنها زرقاء فوق بطاقة زرقاء */}
+            <span className="relative -mt-1 grid size-28 shrink-0 place-items-center rounded-full bg-[#dff2fc] sm:size-36">
+              <Yosr pose={todo ? 'wave' : 'celebrate'} className="h-20 sm:h-26" />
+            </span>
           </div>
           <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <Link to="/new" className="group flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white px-8 text-lg font-bold text-[#0a6a99] transition hover:-translate-y-0.5 active:scale-95">
@@ -118,6 +150,13 @@ export default function Home() {
         </motion.div>
       </section>
 
+      <ul aria-label="خدماتي" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Shortcut i={0} section="journey" to="/journey" label={`رحلتي · ${journey.done} من ${journey.total}`} value={journey.next?.text.ar ?? 'أكملت كل الخطوات'} />
+        <Shortcut i={1} section="documents" to="/documents" label="وثائقي" value={`${soonest.name} تنتهي ${inDays(daysUntil(soonest.expires))}`} />
+        <Shortcut i={2} section="stipend" to="/stipend" label="مكافآتي" value={nextPayment ? `${nextPayment.amount.toLocaleString('en')} ريال ${inDays(daysUntil(nextPayment.at))}` : 'لا توجد دفعة مجدولة'} />
+        <Shortcut i={3} section="appointments" to="/appointments" label="مواعيدي" value={meeting ? `${depts[meeting.dept].name}، ${fmtDay(meeting.at)}` : 'احجز موعدًا مع الإدارة'} />
+      </ul>
+
       <section aria-label="آخر المستجدات" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {news && <Tile i={0} section="news" to={`/news/${news.id}`} label="آخر الأخبار" title={news.title} meta="اقرأ الخبر" className="col-span-2" />}
         {talk && <Tile i={1} section="community" to={`/community/${talk.id}`} label="المنتدى" title={talk.title} meta={nReplies(talk.replies.filter((r) => !r.hidden).length)} />}
@@ -136,11 +175,12 @@ export default function Home() {
         </section>
 
         <div className="min-w-0 space-y-10">
-          {(needsFix || following.length > 0 || toRate) && (
+          {(needsFix || renew || following.length > 0 || toRate) && (
             <section>
               <SectionTitle>يحتاج متابعتك</SectionTitle>
               <ul className="space-y-3">
                 {needsFix && <Todo urgent to={`/requests?open=${needsFix.id}`} title="طلب يحتاج تعديل" text={needsFix.serviceName} />}
+                {renew && <Todo urgent to="/documents" title={`${renew.name} تنتهي ${inDays(daysUntil(renew.expires))}`} text="ابدأ التجديد الآن" />}
                 {following.length > 0 && <Todo to="/requests" title={`طلبات قيد المتابعة: ${following.length}`} text={`آخرها: ${following[0].serviceName}`} />}
                 {toRate && <Todo to={`/requests?open=${toRate.id}`} title="قيّم خدمة حصلت عليها" text={toRate.serviceName} />}
               </ul>

@@ -10,10 +10,14 @@ import { StoreProvider, useStore } from './lib/store'
 import { ThemeProvider } from './lib/theme'
 import { ToastProvider } from './lib/toast'
 import Activities, { ActivityPage } from './pages/Activities'
+import Appointments from './pages/Appointments'
 import Care from './pages/Care'
 import Community, { TopicPage } from './pages/Community'
+import Documents from './pages/Documents'
+import Guide from './pages/Guide'
 import Home from './pages/Home'
 import Ideas from './pages/Ideas'
+import Journey from './pages/Journey'
 import Login from './pages/Login'
 import NewRequest from './pages/NewRequest'
 import News, { NewsPost } from './pages/News'
@@ -21,6 +25,7 @@ import Notifications from './pages/Notifications'
 import Personal from './pages/Personal'
 import Requests from './pages/Requests'
 import { Certificates, Notes } from './pages/Simple'
+import Stipend from './pages/Stipend'
 import StudentInfo from './pages/StudentInfo'
 
 // لوحة التحكم تُحمّل للمشرف فقط
@@ -73,6 +78,11 @@ function App() {
         <Route path="/community" element={<Community />} />
         <Route path="/community/:id" element={<TopicPage />} />
         <Route path="/ideas" element={<Ideas />} />
+        <Route path="/journey" element={<Journey />} />
+        <Route path="/documents" element={<Documents />} />
+        <Route path="/stipend" element={<Stipend />} />
+        <Route path="/appointments" element={<Appointments />} />
+        <Route path="/guide" element={<Guide />} />
         <Route path="/personal" element={<Personal />} />
         <Route path="/notes" element={<Notes />} />
         <Route path="/certificates" element={<Certificates />} />

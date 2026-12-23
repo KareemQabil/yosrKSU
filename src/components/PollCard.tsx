@@ -3,7 +3,8 @@ import type { Poll } from '../data/types'
 import { nVotes } from '../lib/format'
 import { celebrate } from '../lib/celebrate'
 import { useStore } from '../lib/store'
-import { cx, SectionTitle } from './ui'
+import { cx } from './ui'
+import { Yosr } from './Yosr'
 
 /** النتائج تظهر بعد التصويت حتى لا تؤثر على رأي الطالب */
 export function PollCard({ poll }: { poll: Poll }) {
@@ -11,7 +12,10 @@ export function PollCard({ poll }: { poll: Poll }) {
   const voted = poll.myVote !== undefined
   return (
     <section className="rounded-card bg-azure p-5">
-      <SectionTitle>{poll.question}</SectionTitle>
+      <div className="mb-3 flex items-center gap-3">
+        <Yosr pose={voted ? 'celebrate' : 'think'} className="h-16 shrink-0" />
+        <h2 className="text-lg font-bold text-ksu-ink">{poll.question}</h2>
+      </div>
       {voted ? (
         <PollResults poll={poll} />
       ) : (

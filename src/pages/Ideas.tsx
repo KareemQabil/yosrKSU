@@ -1,4 +1,4 @@
-import { ChevronUp, Lightbulb, Plus } from 'lucide-react'
+import { ChevronUp, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { actionCls, Btn, cx, EmptyState, Field, PageTitle, Pop, Segmented, Sheet, Tick } from '../components/ui'
 import type { IdeaStatus } from '../data/types'
@@ -41,7 +41,7 @@ export default function Ideas() {
           { value: 'new', label: 'الأحدث' },
         ]}
       />
-      {list.length === 0 && <EmptyState icon={<Lightbulb size={28} />} title="لا توجد أفكار بعد" />}
+      {list.length === 0 && <EmptyState pose="think" title="لا توجد أفكار بعد" />}
       <ul className="mt-4 space-y-3">
         {list.map((i, n) => (
           <Pop key={i.id} i={n} className="flex gap-4 rounded-card bg-card p-5 shadow-soft">

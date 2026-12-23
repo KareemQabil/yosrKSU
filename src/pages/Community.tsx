@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { Flag, Heart, Lock, MessagesSquare, Plus, Send } from 'lucide-react'
+import { Flag, Heart, Lock, Plus, Send } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { actionCls, Avatar, Btn, ConfirmBtn, cx, EmptyState, Field, inputCls, PageTitle, Pop, SectionTitle, Tick, Segmented, Sheet } from '../components/ui'
@@ -67,7 +67,7 @@ export default function Community() {
           ))}
         </ul>
       ) : (
-        <EmptyState icon={<MessagesSquare size={28} />} title={s ? 'لا توجد نتائج' : 'لا توجد مواضيع هنا بعد'} text={s ? 'جرّب كلمة أخرى أو اطرح سؤالك كموضوع جديد.' : 'كن أول من يكتب.'} />
+        <EmptyState pose={s ? 'think' : 'sleep'} title={s ? 'لا توجد نتائج' : 'لا توجد مواضيع هنا بعد'} text={s ? 'جرّب كلمة أخرى أو اطرح سؤالك كموضوع جديد.' : 'كن أول من يكتب.'} />
       )}
       <Sheet open={compose} onClose={() => setCompose(false)} title="موضوع جديد">
         <TopicForm

@@ -1,7 +1,8 @@
-import { ChevronLeft, Headset, Plus, Send } from 'lucide-react'
+import { ChevronLeft, Plus, Send } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Btn, Card, ChoiceChips, cx, EmptyState, PageTitle, Segmented, Sheet, Stars } from '../components/ui'
+import { careTopics, depts } from '../data/departments'
 import type { CareTicket } from '../data/types'
 import { fmtTime, relative } from '../lib/format'
 import { useStore } from '../lib/store'
@@ -9,7 +10,7 @@ import { useToast } from '../lib/toast'
 
 type Tab = CareTicket['status']
 const statusLabel: Record<Tab, string> = { active: 'نشطة', waiting: 'قيد الانتظار', closed: 'مغلقة' }
-const topics = ['المكافآت', 'التأشيرات والإقامة', 'السكن الجامعي', 'مشكلة تقنية', 'أخرى']
+const topics = Object.keys(careTopics)
 
 export default function Care() {
   const { id } = useParams()
@@ -48,7 +49,7 @@ function TicketList() {
       />
       <div className="mt-5">
         {list.length === 0 ? (
-          <EmptyState icon={<Headset size={28} />} title="لا توجد محادثات" text="ابدأ محادثة جديدة وسيتم الرد عليك في أقرب وقت." />
+          <EmptyState pose="wave" title="لا توجد محادثات" text="ابدأ محادثة جديدة وسيتم الرد عليك في أقرب وقت." />
         ) : (
           <ul className="divide-y divide-ink/8 border-b border-ink/8">
             {list.map((t) => {
@@ -82,6 +83,7 @@ function TicketList() {
               الموضوع
             </div>
             <ChoiceChips options={topics} value={topic} onChange={setTopic} labelledBy={topicLabel} />
+            <p className="mt-2 text-xs text-muted">تصل رسالتك إلى: {depts[careTopics[topic]].name}</p>
           </div>
           <div>
             <label htmlFor="care-msg" className="mb-2 block text-sm font-bold">

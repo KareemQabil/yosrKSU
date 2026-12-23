@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { CalendarDays, CalendarPlus } from 'lucide-react'
+import { CalendarPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { Btn, cx, EmptyState, InfoRow, PageTitle, Pop, Segmented } from '../components/ui'
@@ -97,7 +97,7 @@ export default function Activities() {
         </ul>
       ) : (
         <EmptyState
-          icon={<CalendarDays size={28} />}
+          pose={tab === 'mine' ? 'wave' : 'sleep'}
           title={tab === 'mine' ? 'لم تسجّل في نشاط بعد' : tab === 'past' ? 'لا توجد أنشطة سابقة' : 'لا توجد أنشطة قادمة'}
           text={tab === 'mine' ? 'سجّل في أي نشاط قادم وسيظهر هنا.' : undefined}
         />

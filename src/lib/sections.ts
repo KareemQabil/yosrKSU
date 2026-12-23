@@ -1,8 +1,8 @@
-import { CalendarDays, FileText, Lightbulb, MessagesSquare, Newspaper, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarClock, CalendarDays, FileText, IdCard, Map, Lightbulb, MessagesSquare, Newspaper, Wallet, type LucideIcon } from 'lucide-react'
 
 /** لكل قسم درجة ثابتة من أزرق الجامعة ترافقه في كل مكان: الرئيسية، العنوان، شريط التنقل */
 export type Tone = 'sky' | 'azure' | 'aqua' | 'ice' | 'deep'
-export type SectionId = 'requests' | 'news' | 'activities' | 'community' | 'ideas'
+export type SectionId = 'requests' | 'news' | 'activities' | 'community' | 'ideas' | 'journey' | 'documents' | 'stipend' | 'appointments' | 'guide'
 
 export const toneCls: Record<Tone, { tint: string; ink: string; fill: string }> = {
   sky: { tint: 'bg-sky', ink: 'text-sky-ink', fill: 'bg-sky-ink' },
@@ -18,6 +18,11 @@ export const sections: Record<SectionId, { tone: Tone; icon: LucideIcon }> = {
   activities: { tone: 'sky', icon: CalendarDays },
   community: { tone: 'azure', icon: MessagesSquare },
   ideas: { tone: 'aqua', icon: Lightbulb },
+  journey: { tone: 'deep', icon: Map },
+  documents: { tone: 'azure', icon: IdCard },
+  stipend: { tone: 'sky', icon: Wallet },
+  appointments: { tone: 'aqua', icon: CalendarClock },
+  guide: { tone: 'ice', icon: BookOpen },
 }
 
 const order: Tone[] = ['sky', 'azure', 'deep', 'aqua', 'ice']

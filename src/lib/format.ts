@@ -45,3 +45,8 @@ export const nVotes = (n: number) => plural(n, ['لا أصوات', 'صوت وا�
 
 const dayFmt = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })
 export const fmtDay = (iso: string) => dayFmt.format(new Date(iso))
+
+/** «اليوم»، «غدًا»، «بعد 5 أيام» */
+export const inDays = (n: number) => plural(Math.max(0, n), ['اليوم', 'غدًا', 'بعد يومين', 'أيام', 'يومًا']).replace(/^(?=\d)/, 'بعد ')
+/** تمييز منصوب: «متأخر يومين» */
+export const nDays = (n: number) => plural(n, ['أقل من يوم', 'يومًا واحدًا', 'يومين', 'أيام', 'يومًا'])

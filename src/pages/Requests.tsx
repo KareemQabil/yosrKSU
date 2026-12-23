@@ -1,10 +1,12 @@
-import { CheckCircle2, ChevronLeft, CreditCard, Inbox, Plus, RotateCcw, Search, UserRound } from 'lucide-react'
+import { CheckCircle2, ChevronLeft, CreditCard, Plus, RotateCcw, Search, UserRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { actionCls, Btn, Card, cx, EmptyState, PageTitle, Pop, Segmented, Sheet, Stars, StatusBadge, tones } from '../components/ui'
 import { serviceById } from '../data/services'
+import { depts } from '../data/departments'
 import type { StudentRequest } from '../data/types'
 import { fmtDate, fmtTime, isOpen, statusMeta } from '../lib/format'
+import { deptOfRequest } from '../lib/access'
 import { celebrate } from '../lib/celebrate'
 import { useStore } from '../lib/store'
 import { useToast } from '../lib/toast'
@@ -93,7 +95,7 @@ export default function Requests() {
       ) : (
         <div className="mt-4">
           <EmptyState
-            icon={<Inbox size={28} />}
+            pose={q ? 'think' : 'document'}
             title={q ? 'لا توجد نتائج' : tab === 'open' ? 'لا توجد طلبات قيد المتابعة' : 'لا توجد طلبات'}
             text={tab === 'open' && !q ? 'كل طلباتك منتهية. تقدر تقدّم طلب جديد في أي وقت.' : undefined}
             action={
@@ -140,7 +142,7 @@ function RequestCard({ r, onOpen }: { r: StudentRequest; onOpen: () => void }) {
 }
 
 function RequestDetails({ r }: { r: StudentRequest }) {
-  const { rateRequest } = useStore()
+  const { rateRequest, run } = useStore()
   const toast = useToast()
   const navigate = useNavigate()
   const service = serviceById(r.serviceId)
@@ -156,7 +158,22 @@ function RequestDetails({ r }: { r: StudentRequest }) {
         </span>
         <span aria-hidden>·</span>
         <span>{fmtDate(r.createdAt)}</span>
+        {!r.steps && <span>· {depts[deptOfRequest(r)].name}</span>}
       </div>
+
+      {r.steps && (
+        <section>
+          <h3 className="mb-2 font-bold">موافقات الإدارات</h3>
+          <ul className="grid grid-cols-2 gap-2">
+            {r.steps.map((s) => (
+              <li key={s.dept} className={cx('rounded-card p-3 text-sm', s.status === 'done' ? tones.ok : s.status === 'blocked' ? tones.bad : 'bg-ink/5')}>
+                <b className="block">{depts[s.dept].name}</b>
+                <span className="text-xs">{s.status === 'done' ? 'تمت الموافقة' : s.status === 'blocked' ? 'تحتاج إجراءً منك' : 'قيد المراجعة'}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {lastStaffNote && (
         <div className={cx('rounded-3xl p-4 text-sm leading-relaxed', r.status === 'approved' ? tones.ok : tones.bad)}>
@@ -167,7 +184,18 @@ function RequestDetails({ r }: { r: StudentRequest }) {
         </div>
       )}
 
-      {r.status === 'returned' && (
+      {r.status === 'returned' && r.steps && (
+        <Btn
+          className="w-full"
+          onClick={() => {
+            run((api) => api.reopenSteps(r.id))
+            toast('أُعيد الطلب إلى الإدارة للمراجعة')
+          }}
+        >
+          <RotateCcw size={18} aria-hidden /> أنجزت المطلوب، أعد المراجعة
+        </Btn>
+      )}
+      {r.status === 'returned' && !r.steps && (
         <Btn className="w-full" onClick={() => navigate(`/new?service=${r.serviceId}`)}>
           <RotateCcw size={18} aria-hidden /> تعديل وإعادة الإرسال
         </Btn>

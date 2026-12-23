@@ -58,7 +58,34 @@
 ### لوحة التحكم
 
 كل المسارات تحت `/api/v1/admin/...` وموثّقة بجانب كل دالة في `src/api/index.ts`.
-**يجب التحقق من الدور في السيرفر** (`[Authorize(Roles = "Admin")]`). إخفاء اللوحة في الواجهة ليس حماية.
+### خدمات الطالب الشخصية
+
+| المصدر الحالي | Method & Path | ملاحظة |
+| --- | --- | --- |
+| `documents` | `GET /api/v1/me/documents` | الأرقام مُقنّعة من السيرفر |
+| `payments` | `GET /api/v1/me/payments` | مع سبب الإيقاف إن وجد |
+| `toggleJourney()` | `PUT /api/v1/me/journey/{taskId}` | يمكن للسيرفر إتمام الخطوة تلقائياً عند اعتماد الخدمة |
+| `book()` / `cancelBooking()` | `POST /api/v1/appointments` · `DELETE .../{id}` | السيرفر يمنع حجز الوقت نفسه مرتين |
+| `reopenSteps()` | `POST /api/v1/requests/{id}/reopen` | يعيد الخطوة الموقوفة إلى الإدارة |
+
+### الأدوار والصلاحيات
+
+| الدالة | Method & Path | من يملكها |
+| --- | --- | --- |
+| `setRequestStatus()` | `POST /api/v1/admin/requests/{id}/status` | الإدارة المستلمة أو المدير العام |
+| `decideStep()` | `POST /api/v1/admin/requests/{id}/steps/{dept}` | الإدارة صاحبة الخطوة فقط |
+| `transferRequest()` / `transferTicket()` | `POST .../{id}/transfer` | الإدارة المستلمة، ولا يُسمح به للطلبات السرية |
+| `addInternalNote()` | `POST /api/v1/admin/requests/{id}/notes` | الإدارات المشاركة في الطلب |
+| `setAppointment()` | `PATCH /api/v1/admin/appointments/{id}` | إدارة الموعد |
+| `setAccess()` | `PUT /api/v1/admin/access/{dept}` | المدير العام |
+
+**ما يجب أن يفرضه السيرفر** (إخفاء العناصر في الواجهة ليس حماية):
+
+- إدارة الموظف وصلاحياته تأتي من الجلسة، لا من طلب الواجهة.
+- كل استعلام يُرشّح حسب الإدارة، ولا يُرسل للمتصفح ما لا يحق للموظف رؤيته. النموذج الحالي يحمّل كل البيانات ثم يرشّحها للعرض.
+- `internalNotes` لا تُعاد أبداً في مسارات الطالب.
+- الخدمات ذات `confidential: true` يُحذف منها اسم الطالب و `answers` لكل من هو خارج إدارتها، بما في ذلك المدير العام.
+- سجل الإجراءات يكتبه السيرفر، ولا يوجد مسار لتعديله أو حذفه.
 
 ملاحظات:
 - **شروط الخدمات** موجودة حالياً في `serviceNotesById` داخل الصفحة، و**أسباب الحجب** في `blockedServiceReasons` — يكفي إرجاعها ضمن `GET /services`.

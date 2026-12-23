@@ -1,161 +1,39 @@
 import { useState } from 'react'
-import { Btn, ConfirmBtn, cx, EmptyState, Field, List, PageTitle, Segmented, Sheet, StatusBadge } from '../components/ui'
-import { serviceById } from '../data/services'
-import type { CareTicket, Idea, IdeaStatus, RequestStatus, StudentRequest, Topic } from '../data/types'
-import { fmtDate, fmtTime, nReplies, nVotes, relative, statusMeta } from '../lib/format'
+import { Btn, ConfirmBtn, cx, EmptyState, Field, List, PageTitle, Segmented, Sheet } from '../components/ui'
+import { depts, offices, type OfficeId } from '../data/departments'
+import type { CareTicket, Idea, IdeaStatus, Topic } from '../data/types'
+import { deptOfTicket, needsReply, useAccess } from '../lib/access'
+import { fmtTime, nReplies, nVotes, relative } from '../lib/format'
 import { useStore } from '../lib/store'
 import { useToast } from '../lib/toast'
 import { ideaStatus } from '../pages/Ideas'
-import { isReported, needsDecision, needsReply } from './Admin'
+
+export const isReported = (t: Topic) => !!t.reported || t.replies.some((r) => r.reported)
 
 const rowBtn = 'min-h-11 rounded-xl px-3 text-sm font-semibold hover:bg-ink/5'
-
-// ── الطلبات ────────────────────────────────────────────────────────
-
-export function RequestsAdmin() {
-  const { requests, run } = useStore()
-  const toast = useToast()
-  const [tab, setTab] = useState<'pending' | 'all'>('pending')
-  const [openId, setOpenId] = useState<number | null>(null)
-  const pending = requests.filter(needsDecision)
-  const list = tab === 'pending' ? pending : requests
-  const selected = requests.find((r) => r.id === openId)
-  return (
-    <>
-      <PageTitle back={false} title="الطلبات" subtitle="قرارك وملاحظتك يصلان إلى الطالب فورًا" />
-      <Segmented
-        label="تصفية الطلبات"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: 'pending', label: 'تنتظر قرارًا', count: pending.length },
-          { value: 'all', label: 'الكل', count: requests.length },
-        ]}
-      />
-      <div className="mt-4">
-        {list.length ? (
-          <List>
-            {list.map((r) => (
-              <li key={r.id}>
-                <button onClick={() => setOpenId(r.id)} className="flex min-h-16 w-full items-center gap-3 py-3 text-start hover:bg-ink/[0.02]">
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{r.serviceName}</span>
-                    <span className="text-xs text-muted">
-                      <span dir="ltr">#{r.id}</span> · {fmtDate(r.createdAt)}
-                    </span>
-                  </span>
-                  <StatusBadge status={r.status} />
-                </button>
-              </li>
-            ))}
-          </List>
-        ) : (
-          <EmptyState title="لا توجد طلبات معلّقة" text="كل الطلبات تمت مراجعتها." />
-        )}
-      </div>
-      <Sheet open={!!selected} onClose={() => setOpenId(null)} title={selected?.serviceName}>
-        {selected && (
-          <Decision
-            key={selected.id}
-            r={selected}
-            onSave={(status, note) => {
-              run((api) => api.setRequestStatus(selected.id, status, note))
-              setOpenId(null)
-              toast('حُدّثت الحالة ووصل الإشعار إلى الطالب')
-            }}
-          />
-        )}
-      </Sheet>
-    </>
-  )
-}
-
-const decisions: RequestStatus[] = ['in_review', 'awaiting_payment', 'approved', 'returned', 'rejected']
-
-function Decision({ r, onSave }: { r: StudentRequest; onSave: (s: RequestStatus, note: string) => void }) {
-  const { student } = useStore()
-  const [status, setStatus] = useState<RequestStatus | ''>('')
-  const [note, setNote] = useState('')
-  const [tried, setTried] = useState(false)
-  const fields = serviceById(r.serviceId)?.fields
-  // الطالب يحتاج سببًا واضحًا عند الرفض أو الإعادة
-  const needsNote = status === 'rejected' || status === 'returned'
-  return (
-    <div className="space-y-6 pb-4">
-      <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-        <StatusBadge status={r.status} /> {student?.name} · <span dir="ltr">#{r.id}</span>
-      </p>
-      {r.answers && Object.keys(r.answers).length > 0 && (
-        <dl className="divide-y divide-ink/8 border-y border-ink/8 text-sm">
-          {Object.entries(r.answers).map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4 py-3">
-              <dt className="text-muted">{fields?.find((f) => f.key === k)?.label ?? k}</dt>
-              <dd className="font-semibold">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <ol className="space-y-3 text-sm">
-        {r.events.map((e, i) => (
-          <li key={i}>
-            <span className="font-semibold">{e.title}</span> <span className="text-xs text-muted">{fmtDate(e.at)}</span>
-            {e.note && <p className="text-muted">{e.note}</p>}
-          </li>
-        ))}
-      </ol>
-      <form
-        noValidate
-        className="space-y-5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setTried(true)
-          if (status && (!needsNote || note.trim())) onSave(status, note.trim())
-        }}
-      >
-        <Field label="الحالة الجديدة" error={tried && !status && 'اختر الحالة'}>
-          {(p) => (
-            <select {...p} value={status} onChange={(e) => setStatus(e.target.value as RequestStatus)}>
-              <option value="" disabled>
-                اختر
-              </option>
-              {decisions
-                .filter((s) => s !== r.status)
-                .map((s) => (
-                  <option key={s} value={s}>
-                    {statusMeta[s].label}
-                  </option>
-                ))}
-            </select>
-          )}
-        </Field>
-        <Field label={needsNote ? 'السبب' : 'ملاحظة للطالب (اختياري)'} error={tried && needsNote && !note.trim() && 'اكتب السبب ليعرف الطالب ما المطلوب'}>
-          {(p) => <textarea {...p} rows={3} className={cx(p.className, 'py-3')} value={note} onChange={(e) => setNote(e.target.value)} />}
-        </Field>
-        <Btn type="submit" className="w-full">
-          حفظ وإشعار الطالب
-        </Btn>
-      </form>
-    </div>
-  )
-}
 
 // ── العناية بالمستفيدين ──────────────────────────────────────────────
 
 export function CareInbox() {
-  const { tickets } = useStore()
+  const { tickets, nameOf, isSuper } = useAccess()
   const [openId, setOpenId] = useState<number | null>(null)
   const list = [...tickets].sort((a, b) => Number(needsReply(b)) - Number(needsReply(a)))
   const selected = tickets.find((t) => t.id === openId)
   return (
     <>
-      <PageTitle back={false} title="العناية بالمستفيدين" subtitle="المحادثات التي تنتظر ردًا تظهر أولًا" />
+      <PageTitle back={false} title="المحادثات" subtitle="التي تنتظر ردًا تظهر أولًا" />
+      {list.length === 0 && <EmptyState title="لا توجد محادثات لإدارتك" />}
       <List>
         {list.map((t) => (
           <li key={t.id}>
             <button onClick={() => setOpenId(t.id)} className="flex min-h-16 w-full items-center gap-3 py-3 text-start hover:bg-ink/[0.02]">
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{t.subject}</span>
-                <span className="block truncate text-sm text-muted">{t.messages.at(-1)?.text}</span>
+                <span className="block text-xs text-muted">
+                  {nameOf(t)}
+                  {isSuper && ` · ${depts[deptOfTicket(t)].name}`}
+                </span>
+                <span className="block truncate text-sm text-muted">{t.messages.findLast((m) => m.from !== 'bot')?.text}</span>
               </span>
               <span className={cx('shrink-0 text-xs font-semibold', needsReply(t) ? 'text-bad-ink' : 'text-muted')}>{t.status === 'closed' ? 'مغلقة' : needsReply(t) ? 'تنتظر ردًا' : 'تم الرد'}</span>
             </button>
@@ -163,19 +41,22 @@ export function CareInbox() {
         ))}
       </List>
       <Sheet open={!!selected} onClose={() => setOpenId(null)} title={selected?.subject}>
-        {selected && <TicketThread t={selected} />}
+        {selected && <TicketThread t={selected} onMoved={() => setOpenId(null)} />}
       </Sheet>
     </>
   )
 }
 
-function TicketThread({ t }: { t: CareTicket }) {
+function TicketThread({ t, onMoved }: { t: CareTicket; onMoved: () => void }) {
   const { run } = useStore()
+  const toast = useToast()
+  const owner = deptOfTicket(t)
   const [text, setText] = useState('')
   const who = { student: 'الطالب', staff: 'الإدارة', bot: 'المساعد الآلي' }
   return (
     <div className="space-y-5 pb-4">
-      <ol className="space-y-3" role="log" aria-label="الرسائل">
+      <div role="log" aria-label="الرسائل">
+        <ol className="space-y-3">
         {t.messages.map((m) => (
           <li key={m.id} className={cx('w-fit max-w-[88%] rounded-card px-4 py-3 text-sm leading-relaxed', m.from === 'staff' ? 'ms-auto bg-sky' : 'bg-ink/5')}>
             <b className="block text-xs">
@@ -185,6 +66,7 @@ function TicketThread({ t }: { t: CareTicket }) {
           </li>
         ))}
       </ol>
+      </div>
       {t.status !== 'closed' && (
         <form
           className="space-y-3"
@@ -205,6 +87,34 @@ function TicketThread({ t }: { t: CareTicket }) {
             </ConfirmBtn>
           </div>
         </form>
+      )}
+      {/* محادثات الإرشاد لا تُحوّل: قد تحوي ما كتبه الطالب للمرشد وحده */}
+      {t.status !== 'closed' && owner !== 'health' && (
+        <Field label="تحويل إلى إدارة أخرى">
+          {(p) => (
+            <select
+              {...p}
+              value=""
+              onChange={(e) => {
+                const to = e.target.value as OfficeId
+                run((api) => api.transferTicket(t.id, to))
+                toast(`حُوّلت المحادثة إلى ${depts[to].name}`)
+                onMoved()
+              }}
+            >
+              <option value="" disabled>
+                اختر الإدارة
+              </option>
+              {offices
+                .filter((d) => d !== owner)
+                .map((d) => (
+                  <option key={d} value={d}>
+                    {depts[d].name}
+                  </option>
+                ))}
+            </select>
+          )}
+        </Field>
       )}
     </div>
   )
@@ -249,7 +159,7 @@ export function Forum() {
             ))}
           </List>
         ) : (
-          <EmptyState title={tab === 'reported' ? 'لا توجد بلاغات' : 'لا يوجد شيء هنا'} />
+          <EmptyState pose={tab === 'reported' ? 'celebrate' : 'sleep'} title={tab === 'reported' ? 'لا توجد بلاغات' : 'لا يوجد شيء هنا'} />
         )}
       </div>
       <Sheet open={!!selected} onClose={() => setOpenId(null)} title={selected?.title}>

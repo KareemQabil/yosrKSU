@@ -1,7 +1,7 @@
 /** ⚠️ محتوى وهمي للعرض فقط. التواريخ نسبية حتى يبقى العرض حديثاً دائماً. */
-import type { Community } from './types'
+import type { Community, Operations } from './types'
 
-const at = (days: number, hour = 10, minute = 0) => {
+export const at = (days: number, hour = 10, minute = 0) => {
   const d = new Date()
   d.setDate(d.getDate() + days)
   d.setHours(hour, minute, 0, 0)
@@ -10,7 +10,7 @@ const at = (days: number, hour = 10, minute = 0) => {
 
 export const topicCategories = ['أسئلة عامة', 'الدراسة', 'السكن', 'الإقامة والسفر', 'بيع وشراء', 'لقاءات']
 
-export const community: Community = {
+export const community: Omit<Community, keyof Operations> = {
   alerts: [
     { id: 1, level: 'urgent', active: true, at: at(-1), text: 'آخر موعد لرفع طلبات الخروج والعودة لإجازة منتصف العام هو الخميس القادم.' },
   ],

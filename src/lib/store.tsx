@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, onExternalChange } from '../api'
-import type { AppNotification, CareTicket, Community, PersonalInfo, Student, StudentRequest } from '../data/types'
+import { depts } from '../data/departments'
+import type { AppNotification, CareTicket, Community, DeptId, PersonalInfo, Student, StudentRequest } from '../data/types'
 
 export type Role = 'student' | 'admin'
 
@@ -9,7 +10,9 @@ interface Store extends Community {
   authed: boolean
   /** للعرض فقط: الدور الفعلي يحدده السيرفر من حساب الجامعة */
   role: Role
-  login: (role: Role) => void
+  /** إدارة الموظف الحالي */
+  dept: DeptId
+  login: (role: Role, dept?: DeptId) => void
   logout: () => void
   student?: Student
   personal?: PersonalInfo
@@ -31,6 +34,7 @@ interface Store extends Community {
 const Ctx = createContext<Store | null>(null)
 const AUTH = 'yosr-demo-auth'
 const ROLE = 'yosr-demo-role'
+const DEPT = 'yosr-demo-dept'
 
 /** sessionStorage أولاً: يسمح بفتح الطالب في تبويب ولوحة التحكم في تبويب آخر */
 function savedRole(): Role {
@@ -38,6 +42,15 @@ function savedRole(): Role {
     return (sessionStorage.getItem(ROLE) ?? localStorage.getItem(ROLE)) === 'admin' ? 'admin' : 'student'
   } catch {
     return 'student'
+  }
+}
+
+function savedDept(): DeptId {
+  try {
+    const d = sessionStorage.getItem(DEPT) ?? localStorage.getItem(DEPT)
+    return d && d in depts ? (d as DeptId) : 'super'
+  } catch {
+    return 'super'
   }
 }
 
@@ -50,6 +63,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   })
   const [role, setRole] = useState(savedRole)
+  const [dept, setDept] = useState(savedDept)
+  api.setActor(authed && role === 'admin' ? dept : null)
   const [community, setCommunity] = useState<Community>(() => api.community())
   const [ready, setReady] = useState(false)
   const [student, setStudent] = useState<Student>()
@@ -80,6 +95,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ready,
       authed,
       role,
+      dept,
       ...community,
       run(fn) {
         const out = fn(api)
@@ -87,9 +103,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         refresh()
         return out
       },
-      login: (next) => {
+      login: (next, office = 'super') => {
         setRole(next)
+        setDept(office)
         try {
+          sessionStorage.setItem(DEPT, office)
+          localStorage.setItem(DEPT, office)
           sessionStorage.setItem(ROLE, next)
           localStorage.setItem(ROLE, next)
           localStorage.setItem(AUTH, '1')
@@ -147,7 +166,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         refresh()
       },
     }),
-    [ready, authed, role, community, student, personal, requests, notifications, tickets, refresh],
+    [ready, authed, role, dept, community, student, personal, requests, notifications, tickets, refresh],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

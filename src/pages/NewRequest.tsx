@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, Info, Lock, Paperclip, Plane, Search, Utensils } from 'lucide-react'
+import { BedDouble, BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, GraduationCap, HeartPulse, Info, Languages, Lock, Paperclip, Plane, PlaneLanding, Search, Utensils, Wallet } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Btn, Card, ChoiceChips, cx, PageTitle, Sheet } from '../components/ui'
@@ -11,7 +11,13 @@ import { celebrate } from '../lib/celebrate'
 import { useStore } from '../lib/store'
 
 const catIcon: Record<ServiceCategory, ReactNode> = {
+  arrival: <PlaneLanding size={20} />,
   visa: <Plane size={20} />,
+  housing: <BedDouble size={20} />,
+  finance: <Wallet size={20} />,
+  academic: <Languages size={20} />,
+  health: <HeartPulse size={20} />,
+  departure: <GraduationCap size={20} />,
   support: <Utensils size={20} />,
   activities: <BookOpen size={20} />,
 }
@@ -85,7 +91,7 @@ export default function NewRequest() {
       </div>
 
       <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1" role="group" aria-label="تصنيف الخدمات">
-        {(['all', 'visa', 'support', 'activities'] as const).map((c) => (
+        {(['all', ...(Object.keys(categories) as ServiceCategory[])] as const).map((c) => (
           <button
             key={c}
             onClick={() => setCat(c)}
@@ -331,7 +337,7 @@ function Success({ r, onAnother }: { r: StudentRequest; onAnother: () => void })
         onAnimationComplete={() => faceRef.current && celebrate(faceRef.current, 40)}
         ref={faceRef}
       >
-        <Yosr className="size-28" />
+        <Yosr pose="celebrate" className="h-52" />
       </motion.div>
       <h1 id="page-title" tabIndex={-1} className="mt-8 text-2xl font-bold outline-none">
         تم إرسال طلبك بنجاح

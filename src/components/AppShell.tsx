@@ -15,6 +15,13 @@ const main = [
   { to: '/community', label: 'المنتدى' },
   { to: '/ideas', label: 'الأفكار' },
 ]
+const mine = [
+  { to: '/journey', label: 'رحلتي' },
+  { to: '/documents', label: 'وثائقي' },
+  { to: '/stipend', label: 'مكافآتي' },
+  { to: '/appointments', label: 'مواعيدي' },
+  { to: '/guide', label: 'الدليل' },
+]
 const account = [
   { to: '/care', label: 'العناية بالمستفيدين' },
   { to: '/info', label: 'بيانات الطالب' },
@@ -31,7 +38,7 @@ const tabs = [
 ]
 
 const titles: Record<string, string> = {
-  ...Object.fromEntries([...main, ...account].map((n) => [n.to, n.label])),
+  ...Object.fromEntries([...main, ...mine, ...account].map((n) => [n.to, n.label])),
   '/new': 'طلب جديد',
   '/notifications': 'الإشعارات',
 }
@@ -188,6 +195,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               </button>
               {[
                 { label: 'الأقسام', items: main, cls: 'lg:hidden' },
+                { label: 'خدماتي', items: mine, cls: '' },
                 { label: 'حسابي', items: account, cls: '' },
               ].map((g) => (
                 <nav key={g.label} aria-label={g.label} className={cx('mb-6', g.cls)}>

@@ -1,4 +1,3 @@
-import { Award, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { EmptyState, PageTitle } from '../components/ui'
 
@@ -6,7 +5,7 @@ export function Notes() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle title="الملاحظات والمخالفات" />
-      <EmptyState icon={<ShieldCheck size={30} />} title="لا توجد ملاحظات" text="سجلك خالٍ من الملاحظات والمخالفات." />
+      <EmptyState pose="celebrate" title="لا توجد ملاحظات" text="سجلك خالٍ من الملاحظات والمخالفات." />
     </div>
   )
 }
@@ -16,7 +15,7 @@ export function Certificates() {
     <div className="mx-auto max-w-2xl">
       <PageTitle title="شهاداتي" />
       <EmptyState
-        icon={<Award size={30} />}
+        pose="point"
         title="لا توجد شهادات بعد"
         text="شهادات الدورات والأنشطة التي تحضرها ستظهر هنا ويمكنك تحميلها مباشرة."
         action={
