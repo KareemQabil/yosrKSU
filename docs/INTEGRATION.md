@@ -42,6 +42,24 @@
 | `sendMessage()` | `POST /api/v1/care/tickets/{id}/messages` `{ text }` | `CareTicket` |
 | `rateTicket()` | `POST /api/v1/care/tickets/{id}/rating` `{ stars }` | `204` |
 
+### المجتمع (للطالب)
+
+| الدالة | Method & Path | ملاحظة |
+| --- | --- | --- |
+| `community()` | `GET /api/v1/community` | `Community`: يعيد المنشور وغير المخفي فقط |
+| `toggleJoin()` | `POST /api/v1/activities/{id}/registration` | السيرفر يتحقق من المقاعد |
+| `dismissAlert()` | `POST /api/v1/alerts/{id}/dismiss` | لكل طالب على حدة |
+| `createTopic()` / `deleteTopic()` | `POST /api/v1/forum/topics` · `DELETE .../{id}` | الحذف لصاحب الموضوع أو المشرف |
+| `reply()` | `POST /api/v1/forum/topics/{id}/replies` | يُرفض إن كان الموضوع مغلقاً |
+| `toggleLike()` / `report()` | `POST .../topics/{id}/like` · `POST /api/v1/forum/reports` | |
+| `createIdea()` / `toggleVote()` | `POST /api/v1/ideas` · `POST .../{id}/vote` | صوت واحد لكل طالب |
+| `votePoll()` | `POST /api/v1/polls/{id}/vote` | صوت واحد لكل طالب |
+
+### لوحة التحكم
+
+كل المسارات تحت `/api/v1/admin/...` وموثّقة بجانب كل دالة في `src/api/index.ts`.
+**يجب التحقق من الدور في السيرفر** (`[Authorize(Roles = "Admin")]`). إخفاء اللوحة في الواجهة ليس حماية.
+
 ملاحظات:
 - **شروط الخدمات** موجودة حالياً في `serviceNotesById` داخل الصفحة، و**أسباب الحجب** في `blockedServiceReasons` — يكفي إرجاعها ضمن `GET /services`.
 - **حالات الطلب** المقترحة: `submitted`, `in_review`, `awaiting_payment`, `approved`, `rejected`, `returned` (تقابل: تم الإرسال، قيد الدراسة، بانتظار دفع الاشتراك، تم الاعتماد، تم الرفض، الطلب مسترجع).

@@ -29,7 +29,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0b1116' : '#ececef')
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0e1215' : '#f7f8f9')
   }, [dark])
 
   const setMode = (m: ThemeMode) => {

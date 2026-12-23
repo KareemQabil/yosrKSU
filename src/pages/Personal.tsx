@@ -8,7 +8,7 @@ function Row({ icon, label, value, ltr }: { icon: ReactNode; label: string; valu
   return (
     <div className="relative flex min-h-16 flex-col justify-center py-3 ps-16 pe-4">
       <dt className="text-xs text-muted">
-        <span className="absolute top-1/2 right-4 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-ksu-50 text-ksu-ink" aria-hidden>
+        <span className="absolute top-1/2 right-4 grid size-9 -translate-y-1/2 place-items-center text-muted" aria-hidden>
           {icon}
         </span>
         {label}
@@ -33,7 +33,7 @@ export default function Personal() {
   return (
     <div className="mx-auto max-w-2xl space-y-7">
       <PageTitle title="شخصي" />
-      <Card className="-mt-2 flex flex-col items-center gap-3 p-6 text-center">
+      <div className="-mt-2 flex items-center gap-4">
         <Avatar name={student.name} size="lg" />
         <div>
           <div className="text-xl font-bold">{p.nameAr}</div>
@@ -41,7 +41,7 @@ export default function Personal() {
             {student.email}
           </div>
         </div>
-      </Card>
+      </div>
 
       <section>
         <SectionTitle>المظهر</SectionTitle>
@@ -83,7 +83,7 @@ export default function Personal() {
       </section>
 
       <div className="flex flex-col gap-2">
-        <button onClick={logout} className="flex min-h-13 items-center justify-center gap-2 rounded-pill bg-bad-50 font-bold text-bad-ink hover:brightness-95">
+        <button onClick={logout} className="flex min-h-13 items-center justify-center gap-2 rounded-pill font-semibold text-bad-ink shadow-soft hover:bg-bad-50">
           <LogOut size={18} aria-hidden /> تسجيل الخروج
         </button>
         <button

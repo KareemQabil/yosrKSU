@@ -1,11 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api } from '../api'
-import type { AppNotification, CareTicket, PersonalInfo, Student, StudentRequest } from '../data/types'
+import { api, onExternalChange } from '../api'
+import type { AppNotification, CareTicket, Community, PersonalInfo, Student, StudentRequest } from '../data/types'
 
-interface Store {
+export type Role = 'student' | 'admin'
+
+interface Store extends Community {
   ready: boolean
   authed: boolean
-  login: () => void
+  /** للعرض فقط: الدور الفعلي يحدده السيرفر من حساب الجامعة */
+  role: Role
+  login: (role: Role) => void
   logout: () => void
   student?: Student
   personal?: PersonalInfo
@@ -19,11 +23,23 @@ interface Store {
   sendMessage: (ticketId: number, text: string) => void
   createTicket: (subject: string, category: string, text: string) => Promise<CareTicket>
   rateTicket: (id: number, stars: number) => void
+  /** ينفّذ عملية على الـ API ثم يحدّث الواجهة */
+  run: <T>(fn: (a: typeof api) => T) => T
   resetDemo: () => void
 }
 
 const Ctx = createContext<Store | null>(null)
 const AUTH = 'yosr-demo-auth'
+const ROLE = 'yosr-demo-role'
+
+/** sessionStorage أولاً: يسمح بفتح الطالب في تبويب ولوحة التحكم في تبويب آخر */
+function savedRole(): Role {
+  try {
+    return (sessionStorage.getItem(ROLE) ?? localStorage.getItem(ROLE)) === 'admin' ? 'admin' : 'student'
+  } catch {
+    return 'student'
+  }
+}
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [authed, setAuthed] = useState(() => {
@@ -33,6 +49,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return false
     }
   })
+  const [role, setRole] = useState(savedRole)
+  const [community, setCommunity] = useState<Community>(() => api.community())
   const [ready, setReady] = useState(false)
   const [student, setStudent] = useState<Student>()
   const [personal, setPersonal] = useState<PersonalInfo>()
@@ -47,6 +65,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setRequests(r)
     setNotifications(n)
     setTickets(t)
+    setCommunity(api.community())
     setReady(true)
   }, [])
 
@@ -54,12 +73,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (authed) refresh()
   }, [authed, refresh])
 
+  useEffect(() => onExternalChange(refresh), [refresh])
+
   const value = useMemo<Store>(
     () => ({
       ready,
       authed,
-      login: () => {
+      role,
+      ...community,
+      run(fn) {
+        const out = fn(api)
+        setCommunity(api.community())
+        refresh()
+        return out
+      },
+      login: (next) => {
+        setRole(next)
         try {
+          sessionStorage.setItem(ROLE, next)
+          localStorage.setItem(ROLE, next)
           localStorage.setItem(AUTH, '1')
         } catch {
           /* ignore */
@@ -115,7 +147,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         refresh()
       },
     }),
-    [ready, authed, student, personal, requests, notifications, tickets, refresh],
+    [ready, authed, role, community, student, personal, requests, notifications, tickets, refresh],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

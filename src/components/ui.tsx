@@ -1,37 +1,32 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronRight, Monitor, Moon, Star, Sun, UserRound, X } from 'lucide-react'
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { ChevronRight, Monitor, Moon, Star, Sun, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDialog } from '../lib/a11y'
 import { statusMeta } from '../lib/format'
+import { sections, toneCls, toneFor, type SectionId } from '../lib/sections'
+import { Yosr } from './Yosr'
 import { useTheme, type ThemeMode } from '../lib/theme'
 import type { RequestStatus } from '../data/types'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
 /** شعار نصي (ليس شعار الجامعة الرسمي) */
-export function Logo({ compact = false }: { compact?: boolean }) {
+export function Logo({ onBlue }: { onBlue?: boolean }) {
   return (
-    <div className="flex items-center gap-2 select-none">
-      <img src="/icon.svg" alt="" className={compact ? 'size-9' : 'size-11'} />
-      <div className="leading-none">
-        <div className={cx('font-bold text-ksu-ink', compact ? 'text-lg' : 'text-2xl')}>نظام يُسر</div>
-        <div className={cx('mt-1 font-medium text-muted', compact ? 'text-[11px]' : 'text-xs')}>لإدارة الطلبة الدوليين</div>
-      </div>
-    </div>
+    <span className="flex items-center gap-2.5 select-none">
+      <img src="/icon.svg" alt="" className={cx('size-8', onBlue && 'rounded-lg ring-2 ring-white/80')} />
+      <span className="text-xl font-bold">يُسر</span>
+    </span>
   )
 }
 
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
-  const s = size === 'lg' ? 'size-20' : size === 'sm' ? 'size-9' : 'size-14'
+  const s = size === 'lg' ? 'size-16 text-2xl' : size === 'sm' ? 'size-9 text-sm' : 'size-12 text-lg'
   return (
-    <div
-      role="img"
-      aria-label={`صورة ${name}`}
-      className={cx(s, 'grid shrink-0 place-items-center rounded-full text-white ring-4 ring-ksu-100', 'bg-[radial-gradient(circle_at_30%_25%,#16a3dd,#065c86)]')}
-    >
-      <UserRound className="size-[55%] translate-y-[8%]" strokeWidth={1.8} aria-hidden />
-    </div>
+    <span aria-hidden className={cx(s, 'grid shrink-0 place-items-center rounded-[38%] font-bold', toneFor(name).tint, toneFor(name).ink)}>
+      {name.trim().charAt(0)}
+    </span>
   )
 }
 
@@ -46,7 +41,7 @@ export const tones = {
 export function StatusBadge({ status }: { status: RequestStatus }) {
   const m = statusMeta[status]
   return (
-    <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap', tones[m.tone])}>
+    <span className={cx('inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap', tones[m.tone].split(' ')[1])}>
       <span className="size-1.5 rounded-full bg-current" aria-hidden />
       {m.label}
     </span>
@@ -90,7 +85,7 @@ export function Segmented<T extends string>({
   }
   return (
     <div className="no-scrollbar -mx-4 overflow-x-auto px-4 py-1">
-      <div role="tablist" aria-label={label} className="inline-flex min-w-full gap-1 rounded-full bg-card p-1 shadow-soft">
+      <div role="tablist" aria-label={label} className="inline-flex gap-1">
         {items.map((it, i) => {
           const active = it.value === value
           return (
@@ -105,14 +100,14 @@ export function Segmented<T extends string>({
               onKeyDown={(e) => onKey(e, i)}
               onClick={() => onChange(it.value)}
               className={cx(
-                'relative min-h-11 flex-1 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
+                'relative min-h-11 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-offset-[-2px]',
                 active ? 'text-white' : 'text-muted hover:text-ink',
               )}
             >
-              {active && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-accent" transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }} />}
+              {active && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-xl bg-ksu" transition={{ type: 'spring', bounce: 0.35, duration: 0.5 }} />}
               <span className="relative">
                 {it.label}
-                {it.count !== undefined && <span className={cx('ms-1.5 text-xs tabular-nums', active ? 'text-white/85' : 'text-muted')}>{it.count}</span>}
+                {it.count !== undefined && <span className={"ms-1.5 text-xs font-medium opacity-80 tabular-nums"}>{it.count}</span>}
               </span>
             </button>
           )
@@ -122,16 +117,14 @@ export function Segmented<T extends string>({
   )
 }
 
-export function EmptyState({ icon, title, text, action }: { icon: ReactNode; title: string; text?: string; action?: ReactNode }) {
+export function EmptyState({ title, text, action }: { icon?: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return (
-    <Card className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-4 grid size-16 place-items-center rounded-full bg-ksu-50 text-ksu-ink" aria-hidden>
-        {icon}
-      </div>
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <Yosr mood="calm" className="mb-4 size-16" />
       <h2 className="text-lg font-bold">{title}</h2>
       {text && <p className="mt-1 max-w-xs text-sm text-muted">{text}</p>}
       {action && <div className="mt-6">{action}</div>}
-    </Card>
+    </div>
   )
 }
 
@@ -170,14 +163,14 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-          <motion.div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} aria-hidden />
+          <motion.div className="absolute inset-0 bg-black/45 " initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} aria-hidden />
           <motion.div
             ref={ref}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            className="relative flex outline-none max-h-[88dvh] w-full flex-col rounded-t-[2rem] bg-surface shadow-2xl sm:max-w-lg sm:rounded-[2rem]"
+            className="relative flex outline-none max-h-[88dvh] w-full flex-col rounded-t-2xl bg-surface shadow-2xl sm:max-w-lg sm:rounded-2xl"
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
@@ -188,7 +181,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
               <h2 id={titleId} className="flex-1 pt-2 text-lg leading-snug font-bold">
                 {title}
               </h2>
-              <button onClick={onClose} aria-label="إغلاق" className="grid size-11 shrink-0 place-items-center rounded-full bg-ink/5 text-muted hover:bg-ink/10">
+              <button onClick={onClose} aria-label="إغلاق" className="-me-3 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5">
                 <X size={20} aria-hidden />
               </button>
             </div>
@@ -212,7 +205,7 @@ export function Btn({ children, tone = 'ksu', className, ...rest }: React.Button
     <button
       {...rest}
       className={cx(
-        'inline-flex min-h-13 items-center justify-center gap-2 rounded-pill px-6 font-bold transition active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100',
+        'inline-flex min-h-12 items-center justify-center gap-2 rounded-pill px-5 text-[15px] font-semibold transition active:scale-95 disabled:opacity-50',
         t,
         className,
       )}
@@ -222,45 +215,86 @@ export function Btn({ children, tone = 'ksu', className, ...rest }: React.Button
   )
 }
 
-/** صف "عنوان | قيمة" بأسلوب البروتوتايب: كبسولة زرقاء + قيمة بإطار */
+/** صف "عنوان، قيمة" بخط فاصل رفيع */
 export function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-h-12 overflow-hidden rounded-full border-2 border-ksu bg-card">
-      <dt className="flex w-[52%] items-center bg-ksu px-4 py-2 text-[13px] leading-snug font-semibold text-white">{label}</dt>
-      <dd className="flex flex-1 items-center justify-center px-3 py-2 text-center text-sm font-bold tabular-nums">{value || '—'}</dd>
+    <div className="flex min-h-13 items-center justify-between gap-4 border-b border-ink/8 py-3 text-sm">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-end font-semibold tabular-nums">{value || '—'}</dd>
     </div>
   )
 }
 
 /** عنوان الصفحة: يستقبل التركيز عند التنقل (لقارئ الشاشة) + زر رجوع على الجوال */
-export function PageTitle({ title, subtitle, action, back = true }: { title: string; subtitle?: ReactNode; action?: ReactNode; back?: boolean }) {
+export function PageTitle({ title, subtitle, action, back = true, section }: { title: string; subtitle?: ReactNode; action?: ReactNode; back?: boolean; section?: SectionId }) {
   const navigate = useNavigate()
+  const sec = section && sections[section]
+  const tone = sec && toneCls[sec.tone]
+  const Icon = sec?.icon
   return (
-    <div className="mb-5 flex items-center gap-3">
-      {back && (
+    <div className={cx('relative mb-6 flex items-center gap-2', tone && cx(tone.tint, 'overflow-hidden rounded-card px-5 py-6 sm:px-7 sm:py-8'))}>
+      {Icon && (
+        <motion.span
+          aria-hidden
+          className={cx('pointer-events-none absolute -bottom-6 left-3 opacity-15', tone!.ink)}
+          initial={{ rotate: 20, scale: 0.6 }}
+          animate={{ rotate: -12, scale: 1 }}
+          transition={{ type: 'spring', bounce: 0.6, duration: 0.9 }}
+        >
+          <Icon size={130} strokeWidth={1.6} />
+        </motion.span>
+      )}
+      {back && !section && (
         <button
           onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/'))}
           aria-label="رجوع"
-          className="-ms-1 grid size-11 shrink-0 place-items-center rounded-full bg-card text-ink shadow-soft lg:hidden"
+          className="-ms-3 grid size-11 shrink-0 place-items-center self-start rounded-full text-ink hover:bg-ink/5"
         >
           <ChevronRight size={22} aria-hidden />
         </button>
       )}
-      <div className="min-w-0 flex-1">
-        <h1 id="page-title" tabIndex={-1} className="text-2xl leading-tight font-bold outline-none">
+      <div className="relative min-w-0 flex-1">
+        <h1 id="page-title" tabIndex={-1} className={cx('leading-snug font-bold outline-none', section ? 'text-3xl' : 'text-2xl')}>
           {title}
         </h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        {subtitle && <p className={cx('mt-1 text-sm', section ? 'text-ink/80' : 'text-muted')}>{subtitle}</p>}
       </div>
-      {action}
+      {action && <div className="relative shrink-0">{action}</div>}
     </div>
+  )
+}
+
+/** زر الإجراء الأساسي داخل عنوان القسم */
+export const actionCls = 'inline-flex min-h-11 items-center gap-1 rounded-xl bg-ksu px-4 text-sm font-semibold text-white transition hover:bg-ksu-600 active:scale-95'
+
+/** عنصر قائمة يدخل بالتتابع */
+export function Pop({ i = 0, className, children }: { i?: number; className?: string; children: ReactNode }) {
+  return (
+    <motion.li
+      layout="position"
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', bounce: 0.35, duration: 0.6, delay: Math.min(i, 8) * 0.05 }}
+      className={className}
+    >
+      {children}
+    </motion.li>
+  )
+}
+
+/** رقم يقفز عند تغيّره */
+export function Tick({ n }: { n: number }) {
+  return (
+    <motion.span key={n} initial={{ y: -8, scale: 1.4 }} animate={{ y: 0, scale: 1 }} transition={{ type: 'spring', bounce: 0.6, duration: 0.45 }} className="inline-block tabular-nums">
+      {n}
+    </motion.span>
   )
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-2 flex items-center justify-between px-2">
-      <h2 className="text-sm font-bold text-muted">{children}</h2>
+    <div className="mb-2 flex min-h-11 items-center justify-between gap-3">
+      <h2 className="text-lg font-bold text-ksu-ink">{children}</h2>
       {action}
     </div>
   )
@@ -280,7 +314,7 @@ const themeItems: { value: ThemeMode; label: string; icon: ReactNode }[] = [
 export function ThemeSwitch({ className }: { className?: string }) {
   const { mode, setMode } = useTheme()
   return (
-    <div role="radiogroup" aria-label="المظهر" className={cx('flex gap-1 rounded-full bg-card p-1 shadow-soft', className)}>
+    <div role="radiogroup" aria-label="المظهر" className={cx('flex gap-1 rounded-xl bg-ink/5 p-1', className)}>
       {themeItems.map((it) => (
         <button
           key={it.value}
@@ -288,8 +322,8 @@ export function ThemeSwitch({ className }: { className?: string }) {
           aria-checked={mode === it.value}
           onClick={() => setMode(it.value)}
           className={cx(
-            'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition',
-            mode === it.value ? 'bg-ksu text-white' : 'text-muted hover:text-ink',
+            'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition',
+            mode === it.value ? 'bg-card text-ink shadow-soft' : 'text-muted hover:text-ink',
           )}
         >
           {it.icon}
@@ -340,7 +374,7 @@ export function ChoiceChips({
           key={o}
           onClick={() => onChange(o)}
           className={cx(
-            'min-h-11 rounded-full border-2 px-4 text-sm font-semibold transition',
+            'min-h-11 rounded-xl border px-4 text-sm font-semibold transition',
             value === o ? 'border-ksu bg-ksu text-white' : invalid ? 'border-bad-ink/60 bg-card' : 'border-ink/15 bg-card hover:border-ksu/60',
           )}
         >
@@ -349,4 +383,64 @@ export function ChoiceChips({
       ))}
     </div>
   )
+}
+
+export const inputCls = 'min-h-12 w-full rounded-xl border border-ink/15 bg-card px-4 text-[15px] outline-none transition focus:border-ksu focus:ring-2 focus:ring-ksu/25'
+
+/** حقل نموذج: عنوان مرتبط + رسالة خطأ. الـ children تستقبل خصائص الوصول الجاهزة */
+export function Field({
+  label,
+  error,
+  hint,
+  children,
+}: {
+  label: string
+  error?: string | false
+  hint?: string
+  children: (p: { id: string; className: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode
+}) {
+  const id = useId()
+  const note = error || hint
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-semibold">
+        {label}
+      </label>
+      {children({ id, className: cx(inputCls, error && 'border-bad-ink'), 'aria-invalid': error ? true : undefined, 'aria-describedby': note ? `${id}-note` : undefined })}
+      {note && (
+        <p id={`${id}-note`} className={cx('mt-1.5 text-xs', error ? 'font-semibold text-bad-ink' : 'text-muted')}>
+          {note}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5 accent-ksu" />
+      {label}
+    </label>
+  )
+}
+
+/** حذف بخطوتين: الضغطة الأولى تطلب التأكيد */
+export function ConfirmBtn({ children, confirm, onConfirm, className }: { children: ReactNode; confirm: string; onConfirm: () => void; className?: string }) {
+  const [armed, setArmed] = useState(false)
+  return (
+    <button
+      type="button"
+      onClick={() => (armed ? onConfirm() : setArmed(true))}
+      onBlur={() => setArmed(false)}
+      className={cx('min-h-11 rounded-xl px-3 text-sm font-semibold text-bad-ink transition', armed ? 'bg-bad-50' : 'hover:bg-bad-50', className)}
+    >
+      {armed ? confirm : children}
+    </button>
+  )
+}
+
+/** قائمة بخطوط فاصلة بدل البطاقات المنفصلة */
+export function List({ children }: { children: ReactNode }) {
+  return <ul className="divide-y divide-ink/8 border-y border-ink/8">{children}</ul>
 }

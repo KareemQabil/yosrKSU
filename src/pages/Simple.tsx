@@ -6,7 +6,7 @@ export function Notes() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle title="الملاحظات والمخالفات" />
-      <EmptyState icon={<ShieldCheck size={30} />} title="سجلك نظيف ✨" text="لا توجد أي ملاحظات أو مخالفات على حسابك." />
+      <EmptyState icon={<ShieldCheck size={30} />} title="لا توجد ملاحظات" text="سجلك خالٍ من الملاحظات والمخالفات." />
     </div>
   )
 }
@@ -20,7 +20,7 @@ export function Certificates() {
         title="لا توجد شهادات بعد"
         text="شهادات الدورات والأنشطة التي تحضرها ستظهر هنا ويمكنك تحميلها مباشرة."
         action={
-          <Link to="/new" className="inline-flex min-h-11 items-center rounded-full bg-ksu px-6 font-bold text-white hover:bg-ksu-600">
+          <Link to="/activities" className="inline-flex min-h-11 items-center rounded-xl bg-ksu px-6 font-semibold text-white hover:bg-ksu-600">
             تصفح الأنشطة المتاحة
           </Link>
         }

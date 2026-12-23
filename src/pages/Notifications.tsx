@@ -1,7 +1,7 @@
-import { Bell, ChevronLeft, MessageSquareText } from 'lucide-react'
+import { Bell, ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Card, cx, EmptyState, PageTitle, Segmented } from '../components/ui'
+import { cx, EmptyState, List, PageTitle, Segmented } from '../components/ui'
 import type { AppNotification } from '../data/types'
 import { relative } from '../lib/format'
 import { useStore } from '../lib/store'
@@ -11,10 +11,7 @@ type Tab = 'general' | 'care'
 
 function Row({ n }: { n: AppNotification }) {
   const body = (
-    <span className={cx('flex min-h-18 items-center gap-3 px-4 py-4', !n.read && 'bg-ksu-50/70')}>
-      <span className={cx('grid size-10 shrink-0 place-items-center rounded-full', n.kind === 'care' ? 'bg-accent/12 text-accent-ink' : 'bg-bad-50 text-bad-ink')} aria-hidden>
-        {n.kind === 'care' ? <MessageSquareText size={19} /> : <Bell size={19} />}
-      </span>
+    <span className={"flex min-h-16 items-center gap-3 py-4"}>
       <span className="min-w-0 flex-1">
         <span className={cx('block text-sm leading-relaxed', !n.read && 'font-bold')}>{n.text}</span>
         <span className="mt-0.5 block text-xs text-muted">{relative(n.at)}</span>
@@ -74,13 +71,13 @@ export default function Notifications() {
         {list.length === 0 ? (
           <EmptyState icon={<Bell size={28} />} title="لا توجد إشعارات" />
         ) : (
-          <Card as="ul" className="divide-y divide-ink/5 overflow-hidden">
+          <List>
             {list.map((n) => (
               <li key={n.id}>
                 <Row n={n} />
               </li>
             ))}
-          </Card>
+          </List>
         )}
       </div>
     </div>

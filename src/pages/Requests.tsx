@@ -1,10 +1,11 @@
 import { CheckCircle2, ChevronLeft, CreditCard, Inbox, Plus, RotateCcw, Search, UserRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Btn, Card, cx, EmptyState, PageTitle, Segmented, Sheet, Stars, StatusBadge, tones } from '../components/ui'
+import { actionCls, Btn, Card, cx, EmptyState, PageTitle, Pop, Segmented, Sheet, Stars, StatusBadge, tones } from '../components/ui'
 import { serviceById } from '../data/services'
 import type { StudentRequest } from '../data/types'
 import { fmtDate, fmtTime, isOpen, statusMeta } from '../lib/format'
+import { celebrate } from '../lib/celebrate'
 import { useStore } from '../lib/store'
 import { useToast } from '../lib/toast'
 
@@ -48,10 +49,11 @@ export default function Requests() {
   return (
     <div>
       <PageTitle
+        section="requests"
         title="طلباتي"
         subtitle={`${requests.length} طلب منذ الالتحاق`}
         action={
-          <Link to="/new" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-ok px-4 text-sm font-bold text-white hover:bg-ok-600">
+          <Link to="/new" className={actionCls}>
             <Plus size={18} strokeWidth={3} aria-hidden /> طلب جديد
           </Link>
         }
@@ -64,7 +66,7 @@ export default function Requests() {
         items={(Object.keys(tabLabels) as Tab[]).map((t) => ({ value: t, label: tabLabels[t], count: counts[t] }))}
       />
 
-      <div className="mt-4 flex h-12 items-center gap-2 rounded-full bg-card px-4 shadow-soft focus-within:ring-2 focus-within:ring-accent-ink">
+      <div className="mt-4 flex h-12 items-center gap-2 rounded-xl bg-card px-4 shadow-soft focus-within:ring-2 focus-within:ring-accent-ink">
         <Search size={18} className="shrink-0 text-muted" aria-hidden />
         <input
           type="search"
@@ -81,11 +83,11 @@ export default function Requests() {
       </p>
 
       {list.length > 0 ? (
-        <ul className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {list.map((r) => (
-            <li key={r.id} className="min-w-0">
+        <ul className="mt-4 grid gap-3 lg:grid-cols-2">
+          {list.map((r, i) => (
+            <Pop key={r.id} i={i} className="min-w-0">
               <RequestCard r={r} onOpen={() => set('open', String(r.id))} />
-            </li>
+            </Pop>
           ))}
         </ul>
       ) : (
@@ -96,7 +98,7 @@ export default function Requests() {
             text={tab === 'open' && !q ? 'كل طلباتك منتهية. تقدر تقدّم طلب جديد في أي وقت.' : undefined}
             action={
               tab === 'open' && !q ? (
-                <Link to="/new" className="inline-flex min-h-11 items-center rounded-full bg-ok px-6 font-bold text-white">
+                <Link to="/new" className="inline-flex min-h-11 items-center rounded-xl bg-ksu px-6 font-semibold text-white">
                   طلب جديد
                 </Link>
               ) : undefined
@@ -113,13 +115,11 @@ export default function Requests() {
 }
 
 function RequestCard({ r, onOpen }: { r: StudentRequest; onOpen: () => void }) {
-  const tone = statusMeta[r.status].tone
   return (
     <button
       onClick={onOpen}
-      className="relative flex min-h-20 w-full items-center gap-3 overflow-hidden rounded-3xl bg-card p-4 ps-5 text-start shadow-soft transition hover:shadow-md active:scale-[0.99]"
+      className="flex min-h-20 w-full items-center gap-3 rounded-card bg-card p-4 text-start shadow-soft transition hover:-translate-y-0.5 active:scale-[0.98]"
     >
-      <span className={cx('absolute inset-y-0 right-0 w-1.5', stripe[tone])} aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{r.serviceName}</span>
         <span className="mt-1 flex items-center gap-2 text-xs text-muted">
@@ -132,7 +132,7 @@ function RequestCard({ r, onOpen }: { r: StudentRequest; onOpen: () => void }) {
       </span>
       <span className="flex flex-col items-end gap-1.5">
         <StatusBadge status={r.status} />
-        {r.status === 'approved' && !r.rating && <span className="text-xs font-semibold text-warn-ink">★ بانتظار تقييمك</span>}
+        {r.status === 'approved' && !r.rating && <span className="text-xs font-semibold text-warn-ink">بانتظار تقييمك</span>}
       </span>
       <ChevronLeft size={18} className="shrink-0 text-muted" aria-hidden />
     </button>
@@ -168,7 +168,7 @@ function RequestDetails({ r }: { r: StudentRequest }) {
       )}
 
       {r.status === 'returned' && (
-        <Btn tone="ok" className="w-full" onClick={() => navigate(`/new?service=${r.serviceId}`)}>
+        <Btn className="w-full" onClick={() => navigate(`/new?service=${r.serviceId}`)}>
           <RotateCcw size={18} aria-hidden /> تعديل وإعادة الإرسال
         </Btn>
       )}
@@ -229,12 +229,13 @@ function RequestDetails({ r }: { r: StudentRequest }) {
 
       {r.status === 'approved' && (
         <Card className="flex flex-col items-center gap-2 p-5 text-center">
-          <div className="font-bold">{r.rating ? 'شكراً لتقييمك 💙' : 'كيف كانت تجربتك مع هذه الخدمة؟'}</div>
+          <div className="font-bold">{r.rating ? 'شكراً لتقييمك' : 'كيف كانت تجربتك مع هذه الخدمة؟'}</div>
           <Stars
             label="تقييم الخدمة"
             value={r.rating}
             onChange={(n) => {
               rateRequest(r.id, n)
+              if (n >= 4 && document.activeElement) celebrate(document.activeElement)
               toast('تم حفظ تقييمك')
             }}
           />

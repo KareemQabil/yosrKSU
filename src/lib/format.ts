@@ -31,3 +31,17 @@ export const statusMeta: Record<RequestStatus, { label: string; tone: 'ksu' | 'o
 }
 
 export const isOpen = (s: RequestStatus) => s === 'submitted' || s === 'in_review' || s === 'awaiting_payment' || s === 'returned'
+
+/** صيغة العدد العربية: مفرد، مثنى، جمع (3-10)، تمييز (11+) */
+export function plural(n: number, [zero, one, two, few, many]: [string, string, string, string, string]) {
+  if (n === 0) return zero
+  if (n === 1) return one
+  if (n === 2) return two
+  const r = n % 100
+  return `${n} ${r >= 3 && r <= 10 ? few : many}`
+}
+export const nReplies = (n: number) => plural(n, ['لا ردود', 'رد واحد', 'ردّان', 'ردود', 'ردًا'])
+export const nVotes = (n: number) => plural(n, ['لا أصوات', 'صوت واحد', 'صوتان', 'أصوات', 'صوتًا'])
+
+const dayFmt = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' })
+export const fmtDay = (iso: string) => dayFmt.format(new Date(iso))

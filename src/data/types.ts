@@ -113,3 +113,94 @@ export interface PersonalInfo {
   address: string
   home: { label: string; value: string }[]
 }
+
+// ── المحتوى والمجتمع ────────────────────────────────────────────────
+
+export type PostType = 'news' | 'announcement' | 'activity'
+
+export interface Post {
+  id: number
+  type: PostType
+  title: string
+  body: string
+  at: string
+  published: boolean
+  pinned?: boolean
+  /** رابط خارجي https فقط */
+  link?: string
+  // للأنشطة فقط
+  startsAt?: string
+  place?: string
+  capacity?: number
+  joined?: number
+  joinedByMe?: boolean
+}
+
+/** تنبيه مهم يظهر أعلى التطبيق للجميع */
+export interface Alert {
+  id: number
+  text: string
+  level: 'info' | 'urgent'
+  at: string
+  active: boolean
+  dismissed?: boolean
+}
+
+export interface Reply {
+  id: number
+  author: string
+  text: string
+  at: string
+  mine?: boolean
+  staff?: boolean
+  hidden?: boolean
+  reported?: boolean
+}
+
+export interface Topic {
+  id: number
+  category: string
+  title: string
+  body: string
+  author: string
+  at: string
+  mine?: boolean
+  likes: number
+  liked?: boolean
+  pinned?: boolean
+  locked?: boolean
+  hidden?: boolean
+  reported?: boolean
+  replies: Reply[]
+}
+
+export type IdeaStatus = 'new' | 'reviewing' | 'done' | 'declined'
+
+export interface Idea {
+  id: number
+  title: string
+  body: string
+  author: string
+  at: string
+  mine?: boolean
+  votes: number
+  voted?: boolean
+  status: IdeaStatus
+  response?: string
+}
+
+export interface Poll {
+  id: number
+  question: string
+  options: { label: string; votes: number }[]
+  myVote?: number
+  active: boolean
+}
+
+export interface Community {
+  posts: Post[]
+  alerts: Alert[]
+  topics: Topic[]
+  ideas: Idea[]
+  polls: Poll[]
+}

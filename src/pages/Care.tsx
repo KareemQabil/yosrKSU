@@ -1,4 +1,4 @@
-import { ChevronLeft, Headset, MessageSquareText, Plus, Send } from 'lucide-react'
+import { ChevronLeft, Headset, Plus, Send } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Btn, Card, ChoiceChips, cx, EmptyState, PageTitle, Segmented, Sheet, Stars } from '../components/ui'
@@ -35,7 +35,7 @@ function TicketList() {
         title="العناية بالمستفيدين"
         subtitle="تواصل مباشر مع موظفي الإدارة"
         action={
-          <button onClick={() => setCompose(true)} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-accent px-4 text-sm font-bold text-white hover:brightness-110">
+          <button onClick={() => setCompose(true)} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-ksu px-4 text-sm font-semibold text-white hover:bg-ksu-600">
             <Plus size={18} strokeWidth={3} aria-hidden /> محادثة
           </button>
         }
@@ -50,16 +50,12 @@ function TicketList() {
         {list.length === 0 ? (
           <EmptyState icon={<Headset size={28} />} title="لا توجد محادثات" text="ابدأ محادثة جديدة وسيتم الرد عليك في أقرب وقت." />
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-ink/8 border-b border-ink/8">
             {list.map((t) => {
               const last = t.messages[t.messages.length - 1]
               return (
                 <li key={t.id}>
-                  <Link to={`/care/${t.id}`} className="block rounded-card">
-                    <Card className="flex items-center gap-3 p-4 transition hover:shadow-md">
-                      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent/12 text-accent-ink" aria-hidden>
-                        <MessageSquareText size={20} />
-                      </span>
+                  <Link to={`/care/${t.id}`} className="flex items-center gap-3 py-4 transition hover:bg-ink/[0.02]">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-bold">{t.subject}</span>
                         <span className="mt-0.5 block truncate text-sm text-muted">{last?.text}</span>
@@ -71,7 +67,6 @@ function TicketList() {
                         </span>
                       </span>
                       <ChevronLeft size={18} className="text-muted" aria-hidden />
-                    </Card>
                   </Link>
                 </li>
               )
@@ -101,7 +96,7 @@ function TicketList() {
               onChange={(e) => setText(e.target.value)}
               placeholder="اكتب رسالتك…"
               className={cx(
-                'w-full rounded-3xl border-2 bg-card p-4 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15',
+                'w-full rounded-3xl border bg-card p-4 outline-none focus:border-accent focus:ring-4 focus:ring-accent/15',
                 tried && !text.trim() ? 'border-bad-ink/70' : 'border-ink/15',
               )}
             />
@@ -135,7 +130,10 @@ function Chat({ t }: { t: CareTicket }) {
   const toast = useToast()
   const [text, setText] = useState('')
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), [t.messages.length])
+  useEffect(() => {
+    // بأقواس: المتصفحات الحديثة تعيد Promise من scrollIntoView، وإرجاعه من الـ effect يكسر الصفحة
+    end.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [t.messages.length])
   const closed = t.status === 'closed'
 
   return (
@@ -152,7 +150,7 @@ function Chat({ t }: { t: CareTicket }) {
         }
       />
 
-      <div role="log" aria-live="polite" aria-label="الرسائل" className="flex-1 space-y-3 rounded-card bg-card/60 p-3 sm:p-4">
+      <div role="log" aria-live="polite" aria-label="الرسائل" className="flex-1 space-y-3 py-2">
         {t.messages.map((m) => {
           const mine = m.from === 'student'
           return (
@@ -167,7 +165,7 @@ function Chat({ t }: { t: CareTicket }) {
               >
                 <div className={cx('mb-0.5 text-xs font-bold', mine ? 'sr-only' : 'text-accent-ink')}>{mine ? 'أنت' : m.from === 'bot' ? 'المساعد الآلي' : 'موظف الإدارة'}</div>
                 {m.text}
-                <div className={cx('mt-1 text-xs', mine ? 'text-white/80' : 'text-muted')}>{fmtTime(m.at)}</div>
+                <div className={cx('mt-1 text-xs', mine ? 'text-white' : 'text-muted')}>{fmtTime(m.at)}</div>
               </div>
             </div>
           )
@@ -177,7 +175,7 @@ function Chat({ t }: { t: CareTicket }) {
 
       {closed ? (
         <Card className="mt-4 flex flex-col items-center gap-2 p-5 text-center">
-          <div className="font-bold">{t.rating ? 'شكراً لتقييمك 💙' : 'تم إغلاق المحادثة — قيّم الخدمة'}</div>
+          <div className="font-bold">{t.rating ? 'شكراً لتقييمك' : 'تم إغلاق المحادثة — قيّم الخدمة'}</div>
           <Stars
             label="تقييم المحادثة"
             value={t.rating}
@@ -189,7 +187,7 @@ function Chat({ t }: { t: CareTicket }) {
         </Card>
       ) : (
         <form
-          className="sticky bottom-3 mt-4 flex items-center gap-2 rounded-full bg-card p-1.5 shadow-soft focus-within:ring-2 focus-within:ring-accent-ink"
+          className="sticky bottom-20 mt-4 flex items-center gap-2 rounded-2xl bg-card p-1.5 shadow-soft focus-within:ring-2 focus-within:ring-accent-ink lg:bottom-4"
           onSubmit={(e) => {
             e.preventDefault()
             if (!text.trim()) return
@@ -198,7 +196,7 @@ function Chat({ t }: { t: CareTicket }) {
           }}
         >
           <input value={text} onChange={(e) => setText(e.target.value)} aria-label="اكتب رسالة" placeholder="اكتب رسالة…" className="h-11 min-w-0 flex-1 bg-transparent px-4 outline-none" />
-          <button disabled={!text.trim()} aria-label="إرسال" className="grid size-11 shrink-0 place-items-center rounded-full bg-ksu text-white transition disabled:opacity-40">
+          <button disabled={!text.trim()} aria-label="إرسال" className="grid size-11 shrink-0 place-items-center rounded-lg bg-ksu text-white transition disabled:opacity-40">
             <Send size={18} className="-scale-x-100" aria-hidden />
           </button>
         </form>

@@ -1,70 +1,77 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, LogOut, Menu, MessageSquareText, X } from 'lucide-react'
+import { Bell, CalendarDays, FileText, House, LogOut, Menu, MessagesSquare, Newspaper, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useDialog } from '../lib/a11y'
+import { toneCls } from '../lib/sections'
 import { useStore } from '../lib/store'
 import { cx, Logo, ThemeSwitch, ThemeToggle } from './ui'
 
-export const nav = [
+const main = [
   { to: '/', label: 'الرئيسية' },
-  { to: '/info', label: 'بيانات الطالب' },
   { to: '/requests', label: 'طلباتي' },
-  { to: '/notes', label: 'الملاحظات' },
-  { to: '/certificates', label: 'شهاداتي' },
+  { to: '/news', label: 'الأخبار' },
+  { to: '/activities', label: 'الأنشطة' },
+  { to: '/community', label: 'المنتدى' },
+  { to: '/ideas', label: 'الأفكار' },
+]
+const account = [
   { to: '/care', label: 'العناية بالمستفيدين' },
+  { to: '/info', label: 'بيانات الطالب' },
+  { to: '/certificates', label: 'شهاداتي' },
+  { to: '/notes', label: 'الملاحظات' },
   { to: '/personal', label: 'شخصي' },
+]
+const tabs = [
+  { to: '/', label: 'الرئيسية', icon: House, tone: toneCls.sky },
+  { to: '/requests', label: 'طلباتي', icon: FileText, tone: toneCls.sky },
+  { to: '/news', label: 'الأخبار', icon: Newspaper, tone: toneCls.sky },
+  { to: '/activities', label: 'الأنشطة', icon: CalendarDays, tone: toneCls.sky },
+  { to: '/community', label: 'المنتدى', icon: MessagesSquare, tone: toneCls.sky },
 ]
 
 const titles: Record<string, string> = {
-  '/': 'الرئيسية',
-  '/info': 'بيانات الطالب',
-  '/requests': 'طلباتي',
+  ...Object.fromEntries([...main, ...account].map((n) => [n.to, n.label])),
   '/new': 'طلب جديد',
   '/notifications': 'الإشعارات',
-  '/care': 'العناية بالمستفيدين',
-  '/personal': 'شخصي',
-  '/notes': 'الملاحظات',
-  '/certificates': 'شهاداتي',
-}
-
-function IconBtn({ to, label, count, tone, children }: { to: string; label: string; count: number; tone: 'accent' | 'bad'; children: ReactNode }) {
-  return (
-    <Link
-      to={to}
-      aria-label={`${label}${count ? `، ${count} جديد` : ''}`}
-      className="relative grid size-11 shrink-0 place-items-center rounded-full transition hover:bg-ink/5"
-    >
-      <span className={tone === 'accent' ? 'text-accent-ink' : 'text-bad-ink'}>{children}</span>
-      {count > 0 && (
-        <span aria-hidden className="absolute top-0.5 left-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 text-[11px] font-bold text-white tabular-nums ring-2 ring-surface">
-          {count}
-        </span>
-      )}
-    </Link>
-  )
 }
 
 export function DemoStrip() {
   return (
-    <aside aria-label="تنبيه" className="pt-safe bg-warn-50 px-4 pb-1.5 text-center text-xs font-medium text-warn-ink">
-      نموذج تصميم مبدئي غير رسمي · جميع البيانات وهمية
+    <aside aria-label="تنبيه" className="pt-safe px-4 pb-1 text-center text-xs text-muted">
+      نموذج غير رسمي · جميع البيانات وهمية
     </aside>
   )
 }
 
-export default function AppShell({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const { unread, logout } = useStore()
-  const loc = useLocation()
-  const drawerRef = useDialog(open, () => setOpen(false))
-  const first = useRef(true)
+/** تنبيهات الإدارة المهمة: تبقى ظاهرة حتى يغلقها الطالب أو تنهيها الإدارة */
+function AlertBar() {
+  const { alerts, run } = useStore()
+  const shown = alerts.filter((a) => a.active && !a.dismissed)
+  if (!shown.length) return null
+  return (
+    <section aria-label="تنبيهات مهمة" className="mb-8 space-y-2">
+      {shown.map((a) => (
+        <div key={a.id} className={cx('flex items-center gap-3 rounded-xl py-1.5 ps-4 pe-1.5 text-sm', a.level === 'urgent' ? 'bg-bad-50' : 'bg-ksu-50')}>
+          <p className="flex-1 py-1.5 leading-relaxed">
+            <b className={a.level === 'urgent' ? 'text-bad-ink' : 'text-ksu-ink'}>{a.level === 'urgent' ? 'مهم' : 'تنبيه'}</b> · {a.text}
+          </p>
+          <button onClick={() => run((api) => api.dismissAlert(a.id))} aria-label="إخفاء التنبيه" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink">
+            <X size={18} aria-hidden />
+          </button>
+        </div>
+      ))}
+    </section>
+  )
+}
 
-  // On route change: close drawer, scroll top, update title, move focus to the page heading
+/** يغلق القائمة ويرفع الصفحة ويحدّث العنوان والتركيز عند التنقل */
+export function useRouteFocus(titleFor: (path: string) => string, onChange?: () => void) {
+  const { pathname } = useLocation()
+  const first = useRef(true)
   useEffect(() => {
-    setOpen(false)
-    const base = '/' + (loc.pathname.split('/')[1] ?? '')
-    document.title = `${titles[base] ?? 'يُسر'} · يُسر (نموذج)`
+    onChange?.()
+    document.title = `${titleFor(pathname)} · يُسر (نموذج)`
     if (first.current) {
       first.current = false
       return
@@ -72,112 +79,135 @@ export default function AppShell({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 })
     const t = window.setTimeout(() => document.getElementById('page-title')?.focus({ preventScroll: true }), 80)
     return () => window.clearTimeout(t)
-  }, [loc.pathname])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
+  return pathname
+}
+
+export function SkipLink() {
+  return (
+    <a href="#main" className="sr-only z-[70] rounded-xl bg-accent px-4 py-2 font-bold text-white focus:not-sr-only focus:fixed focus:top-3 focus:right-3">
+      تخطَّ إلى المحتوى
+    </a>
+  )
+}
+
+export default function AppShell({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const { unread, logout } = useStore()
+  const drawerRef = useDialog(open, () => setOpen(false))
+  const pathname = useRouteFocus(
+    (p) => titles['/' + (p.split('/')[1] ?? '')] ?? 'يُسر',
+    () => setOpen(false),
+  )
+  const newCount = unread.general + unread.care
 
   return (
     <div className="min-h-dvh">
-      <a href="#main" className="sr-only z-[70] rounded-full bg-accent px-4 py-2 font-bold text-white focus:not-sr-only focus:fixed focus:top-3 focus:right-3">
-        تخطَّ إلى المحتوى
-      </a>
+      <SkipLink />
       <DemoStrip />
-      <header className="sticky top-0 z-40 px-3 pt-3 lg:px-6">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 rounded-full bg-surface/90 px-2.5 shadow-soft backdrop-blur-md">
-          <button onClick={() => setOpen(true)} aria-label="فتح القائمة" aria-expanded={open} className="grid size-11 shrink-0 place-items-center rounded-full text-ink hover:bg-ink/5 lg:hidden">
-            <Menu size={26} strokeWidth={2.2} aria-hidden />
-          </button>
-          <Link to="/" className="me-auto rounded-full px-1 lg:me-0" aria-label="نظام يُسر – الرئيسية">
-            <Logo compact />
+      <header className="on-blue sticky top-0 z-40 bg-ksu-600">
+        <div className="mx-auto flex h-15 max-w-5xl items-center gap-1 px-4 lg:px-6">
+          <Link to="/" className="rounded-lg" aria-label="يُسر، الرئيسية">
+            <Logo onBlue />
           </Link>
-
-          <nav aria-label="القائمة الرئيسية" className="mx-auto hidden items-center gap-1 rounded-full bg-ink/5 p-1 lg:flex">
-            {nav.slice(0, 5).map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                end={n.to === '/'}
-                className={({ isActive }) =>
-                  cx('flex min-h-10 items-center rounded-full px-4 text-sm font-semibold transition', isActive ? 'bg-accent text-white' : 'text-ink/80 hover:text-ink')
-                }
-              >
-                {n.label}
+          <nav aria-label="القائمة الرئيسية" className="ms-8 hidden gap-1 lg:flex">
+            {main.map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => cx('relative flex min-h-11 items-center rounded-xl px-3.5 text-sm transition', isActive ? 'font-bold text-ink' : 'font-medium text-ink')}>
+                {({ isActive }) => (
+                  <>
+                    {isActive && <motion.span layoutId="nav-bubble" className="absolute inset-0 rounded-xl bg-white/18" transition={{ type: 'spring', bounce: 0.35, duration: 0.5 }} />}
+                    <span className="relative">{n.label}</span>
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
-
-          <IconBtn to="/care" label="العناية بالمستفيدين" count={unread.care} tone="accent">
-            <MessageSquareText size={24} className="fill-current stroke-surface" strokeWidth={1.6} aria-hidden />
-          </IconBtn>
-          <IconBtn to="/notifications" label="الإشعارات" count={unread.general} tone="bad">
-            <Bell size={24} className="fill-current" strokeWidth={1.6} aria-hidden />
-          </IconBtn>
+          <Link to="/notifications" aria-label={`الإشعارات${newCount ? `، ${newCount} غير مقروءة` : ''}`} className="relative ms-auto grid size-11 place-items-center rounded-full hover:bg-ink/10">
+            <Bell size={21} strokeWidth={1.8} aria-hidden />
+            {newCount > 0 && (
+              <span aria-hidden className="absolute top-1.5 left-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-bad px-1 text-[11px] font-bold text-white tabular-nums">
+                {newCount}
+              </span>
+            )}
+          </Link>
           <ThemeToggle className="hidden lg:grid" />
-          <NavLink
-            to="/personal"
-            className={({ isActive }) => cx('ms-1 hidden min-h-10 items-center rounded-full px-4 text-sm font-bold lg:flex', isActive ? 'bg-accent text-white' : 'bg-ksu text-white')}
-          >
-            شخصي
-          </NavLink>
+          <button onClick={() => setOpen(true)} aria-label="فتح القائمة" aria-expanded={open} className="-me-2.5 grid size-11 place-items-center rounded-full hover:bg-ink/10">
+            <Menu size={22} strokeWidth={1.8} aria-hidden />
+          </button>
         </div>
       </header>
 
-      <main id="main" className="pb-safe mx-auto w-full max-w-xl px-4 pt-6 lg:max-w-6xl lg:px-6 lg:pt-8">
-        <motion.div key={loc.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }} className="pb-14">
+      <main id="main" className="mx-auto w-full max-w-xl px-4 pt-8 pb-32 lg:max-w-5xl lg:px-6 lg:pt-10 lg:pb-16">
+        <AlertBar />
+        <motion.div key={pathname} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0.25, duration: 0.5 }}>
           {children}
         </motion.div>
       </main>
 
+      <nav aria-label="التنقل السريع" className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/8 bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <ul className="mx-auto flex max-w-xl">
+          {tabs.map(({ to, label, icon: Icon, tone }) => (
+            <li key={to} className="flex-1">
+              <NavLink to={to} end={to === '/'} className={({ isActive }) => cx('flex h-16 flex-col items-center justify-center gap-1 text-xs', isActive ? 'font-bold text-ink' : 'font-medium text-muted')}>
+                {({ isActive }) => (
+                  <>
+                    <span className="relative grid h-8 w-14 place-items-center">
+                      {isActive && <motion.span layoutId="tab-bubble" className={cx('absolute inset-0 rounded-full', tone.tint)} transition={{ type: 'spring', bounce: 0.45, duration: 0.6 }} />}
+                      <motion.span className={cx('relative', isActive && tone.ink)} animate={isActive ? { y: [0, -7, 0], rotate: [0, -10, 0] } : { y: 0, rotate: 0 }} transition={{ duration: 0.4 }}>
+                        <Icon size={21} strokeWidth={2} aria-hidden />
+                      </motion.span>
+                    </span>
+                    {label}
+                  </>
+                )}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <AnimatePresence>
         {open && (
-          <div className="fixed inset-0 z-50 lg:hidden">
-            <motion.div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} aria-hidden />
+          <div className="fixed inset-0 z-50">
+            <motion.div className="absolute inset-0 bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} aria-hidden />
             <motion.aside
               ref={drawerRef}
               role="dialog"
               aria-modal="true"
               aria-label="القائمة"
               tabIndex={-1}
-              className="outline-none pt-safe pb-safe absolute inset-y-0 right-0 flex w-[80%] max-w-[310px] flex-col overflow-y-auto bg-canvas px-5 shadow-2xl"
-              initial={{ x: '100%' }}
+              className="pt-safe pb-safe absolute inset-y-0 left-0 flex w-[82%] max-w-80 flex-col overflow-y-auto bg-surface px-6 outline-none"
+              initial={{ x: '-100%' }}
               animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', bounce: 0.1, duration: 0.4 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
             >
-              <div className="flex justify-center pt-5">
-                <button onClick={() => setOpen(false)} aria-label="إغلاق القائمة" className="grid size-16 place-items-center rounded-full bg-surface shadow-soft">
-                  <X size={26} aria-hidden />
-                </button>
-              </div>
-              <nav aria-label="القائمة الرئيسية" className="mt-7">
-                <ul className="flex flex-col gap-3">
-                  {nav.map((n, i) => (
-                    <motion.li key={n.to} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.035 * i }}>
-                      <NavLink
-                        to={n.to}
-                        end={n.to === '/'}
-                        className={({ isActive }) =>
-                          cx(
-                            'flex min-h-13 items-center justify-center rounded-full text-lg font-bold text-white transition active:scale-[0.98]',
-                            isActive ? 'bg-accent shadow-lift' : 'bg-ksu',
-                          )
-                        }
-                      >
-                        {n.label}
-                      </NavLink>
-                    </motion.li>
-                  ))}
-                </ul>
-              </nav>
-              <div className="mt-6">
-                <p className="mb-2 px-2 text-xs font-bold text-muted" id="theme-label">
-                  المظهر
-                </p>
-                <ThemeSwitch />
-              </div>
-              <button onClick={logout} className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-full font-bold text-bad-ink hover:bg-bad-50">
-                <LogOut size={18} aria-hidden /> تسجيل الخروج
+              <button onClick={() => setOpen(false)} aria-label="إغلاق القائمة" className="-me-3 ms-auto grid size-11 shrink-0 place-items-center rounded-full hover:bg-ink/10">
+                <X size={22} aria-hidden />
               </button>
-              <div className="mt-auto flex justify-center pt-6 pb-2">
-                <Logo compact />
+              {[
+                { label: 'الأقسام', items: main, cls: 'lg:hidden' },
+                { label: 'حسابي', items: account, cls: '' },
+              ].map((g) => (
+                <nav key={g.label} aria-label={g.label} className={cx('mb-6', g.cls)}>
+                  <p className="mb-1 text-xs text-muted">{g.label}</p>
+                  <ul>
+                    {g.items.map((n) => (
+                      <li key={n.to}>
+                        <NavLink to={n.to} end={n.to === '/'} className={({ isActive }) => cx('flex min-h-11 items-center', isActive ? 'font-bold text-ksu-ink' : 'font-medium')}>
+                          {n.label}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ))}
+              <div className="mt-auto">
+                <ThemeSwitch />
+                <button onClick={logout} className="mt-2 flex min-h-12 items-center gap-2 text-sm font-semibold text-bad-ink">
+                  <LogOut size={18} aria-hidden /> تسجيل الخروج
+                </button>
               </div>
             </motion.aside>
           </div>

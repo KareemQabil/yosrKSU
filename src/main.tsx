@@ -1,7 +1,7 @@
 import '@fontsource-variable/alexandria'
 import './index.css'
 import { MotionConfig } from 'motion/react'
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AppShell, { DemoStrip } from './components/AppShell'
@@ -9,15 +9,22 @@ import { Skeleton } from './components/ui'
 import { StoreProvider, useStore } from './lib/store'
 import { ThemeProvider } from './lib/theme'
 import { ToastProvider } from './lib/toast'
+import Activities, { ActivityPage } from './pages/Activities'
 import Care from './pages/Care'
+import Community, { TopicPage } from './pages/Community'
 import Home from './pages/Home'
+import Ideas from './pages/Ideas'
 import Login from './pages/Login'
 import NewRequest from './pages/NewRequest'
+import News, { NewsPost } from './pages/News'
 import Notifications from './pages/Notifications'
 import Personal from './pages/Personal'
 import Requests from './pages/Requests'
 import { Certificates, Notes } from './pages/Simple'
 import StudentInfo from './pages/StudentInfo'
+
+// لوحة التحكم تُحمّل للمشرف فقط
+const Admin = lazy(() => import('./admin/Admin'))
 
 function Loading() {
   return (
@@ -27,22 +34,28 @@ function Loading() {
         جارٍ التحميل…
       </span>
       <div className="px-3 pt-3">
-        <Skeleton className="mx-auto h-16 max-w-6xl rounded-full" />
+        <Skeleton className="mx-auto h-16 max-w-6xl rounded-card" />
       </div>
       <div className="mx-auto max-w-xl space-y-4 px-4 pt-6">
-        <Skeleton className="h-20 rounded-full" />
-        <Skeleton className="h-20 rounded-full" />
-        <Skeleton className="h-20 rounded-full" />
-        <Skeleton className="h-20 rounded-full" />
+        <Skeleton className="h-20 rounded-card" />
+        <Skeleton className="h-20 rounded-card" />
+        <Skeleton className="h-20 rounded-card" />
+        <Skeleton className="h-20 rounded-card" />
       </div>
     </div>
   )
 }
 
 function App() {
-  const { authed, ready } = useStore()
+  const { authed, ready, role } = useStore()
   if (!authed) return <Login />
   if (!ready) return <Loading />
+  if (role === 'admin')
+    return (
+      <Suspense fallback={<Loading />}>
+        <Admin />
+      </Suspense>
+    )
   return (
     <AppShell>
       <Routes>
@@ -53,6 +66,13 @@ function App() {
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/care" element={<Care />} />
         <Route path="/care/:id" element={<Care />} />
+        <Route path="/news" element={<News />} />
+        <Route path="/news/:id" element={<NewsPost />} />
+        <Route path="/activities" element={<Activities />} />
+        <Route path="/activities/:id" element={<ActivityPage />} />
+        <Route path="/community" element={<Community />} />
+        <Route path="/community/:id" element={<TopicPage />} />
+        <Route path="/ideas" element={<Ideas />} />
         <Route path="/personal" element={<Personal />} />
         <Route path="/notes" element={<Notes />} />
         <Route path="/certificates" element={<Certificates />} />

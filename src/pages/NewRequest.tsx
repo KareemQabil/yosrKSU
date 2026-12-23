@@ -6,6 +6,8 @@ import { Btn, Card, ChoiceChips, cx, PageTitle, Sheet } from '../components/ui'
 import { categories, serviceById, services } from '../data/services'
 import type { FormField, Service, ServiceCategory, StudentRequest } from '../data/types'
 import { isOpen } from '../lib/format'
+import { Yosr } from '../components/Yosr'
+import { celebrate } from '../lib/celebrate'
 import { useStore } from '../lib/store'
 
 const catIcon: Record<ServiceCategory, ReactNode> = {
@@ -70,7 +72,7 @@ export default function NewRequest() {
     <div className="mx-auto max-w-3xl">
       <PageTitle title="طلب جديد" subtitle="اختر الخدمة التي تحتاجها" />
 
-      <div className="flex h-13 items-center gap-2 rounded-full bg-card px-5 shadow-soft focus-within:ring-2 focus-within:ring-accent-ink">
+      <div className="flex h-12 items-center gap-2 rounded-xl bg-card px-5 shadow-soft focus-within:ring-2 focus-within:ring-accent-ink">
         <Search size={20} className="shrink-0 text-muted" aria-hidden />
         <input
           type="search"
@@ -88,7 +90,7 @@ export default function NewRequest() {
             key={c}
             onClick={() => setCat(c)}
             aria-pressed={cat === c}
-            className={cx('min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition', cat === c ? 'bg-ksu text-white' : 'bg-card text-ink/75 shadow-soft hover:text-ink')}
+            className={cx('min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold transition', cat === c ? 'bg-ksu text-white' : 'text-muted hover:text-ink')}
           >
             {c === 'all' ? 'الكل' : categories[c].title}
           </button>
@@ -102,7 +104,7 @@ export default function NewRequest() {
           return (
             <section key={c} aria-labelledby={`cat-${c}`}>
               <div className="mb-3 flex items-center gap-2 px-1">
-                <span className="grid size-9 place-items-center rounded-full bg-ksu-50 text-ksu-ink" aria-hidden>
+                <span className="text-muted" aria-hidden>
                   {catIcon[c]}
                 </span>
                 <h2 id={`cat-${c}`} className="font-bold">
@@ -209,7 +211,7 @@ function Field({ f, value, error, onChange }: { f: FormField; value?: string; er
   const hintId = `${id}-hint`
   const describedBy = [error && errId, f.hint && hintId].filter(Boolean).join(' ') || undefined
   const input = cx(
-    'min-h-13 w-full rounded-2xl border-2 bg-card px-4 outline-none transition focus:border-ksu focus:ring-4 focus:ring-ksu/15',
+    'min-h-13 w-full rounded-2xl border bg-card px-4 outline-none transition focus:border-ksu focus:ring-2 focus:ring-ksu/25',
     error ? 'border-bad-ink/70' : 'border-ink/15',
   )
   const common = { id, 'aria-required': f.required || undefined, 'aria-invalid': !!error || undefined, 'aria-describedby': describedBy }
@@ -310,7 +312,7 @@ function RequestForm({ service, duplicate, onBack, onSubmit }: { service: Servic
             أكمل الحقول المطلوبة ({missing.length})
           </p>
         )}
-        <Btn tone="ok" type="submit" disabled={busy} aria-busy={busy} className="min-h-15 w-full text-lg">
+        <Btn type="submit" disabled={busy} aria-busy={busy} className="w-full">
           {busy ? 'جارٍ الإرسال…' : 'إرسال الطلب'}
         </Btn>
       </form>
@@ -319,22 +321,23 @@ function RequestForm({ service, duplicate, onBack, onSubmit }: { service: Servic
 }
 
 function Success({ r, onAnother }: { r: StudentRequest; onAnother: () => void }) {
+  const faceRef = useRef<HTMLDivElement>(null)
   return (
     <div className="flex flex-col items-center pt-8 text-center">
       <motion.div
         initial={{ scale: 0.4, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', bounce: 0.5 }}
-        className="grid size-28 place-items-center rounded-full bg-ok text-white shadow-ok"
-        aria-hidden
+        onAnimationComplete={() => faceRef.current && celebrate(faceRef.current, 40)}
+        ref={faceRef}
       >
-        <Check size={60} strokeWidth={3} />
+        <Yosr className="size-28" />
       </motion.div>
       <h1 id="page-title" tabIndex={-1} className="mt-8 text-2xl font-bold outline-none">
         تم إرسال طلبك بنجاح
       </h1>
       <p className="mt-2 text-muted">{r.serviceName}</p>
-      <div className="mt-4 rounded-full bg-card px-5 py-2 font-bold tabular-nums shadow-soft" dir="ltr">
+      <div className="mt-4 font-bold tabular-nums" dir="ltr">
         #{r.id}
       </div>
       <p className="mt-4 max-w-xs text-sm text-muted">سيصلك إشعار عند تحديث حالة الطلب.</p>

@@ -1,195 +1,158 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { ChevronDown, ChevronLeft, Clock, Plus, Star, TriangleAlert } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { motion } from 'motion/react'
+import { ArrowLeft, ChevronLeft, Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Avatar, Card, cx, SectionTitle } from '../components/ui'
+import { PollCard } from '../components/PollCard'
+import { cx, SectionTitle } from '../components/ui'
+import { Yosr } from '../components/Yosr'
 import { services } from '../data/services'
-import { isOpen } from '../lib/format'
+import { isOpen, nReplies, nVotes, plural } from '../lib/format'
+import { sections, toneCls, type SectionId } from '../lib/sections'
 import { useStore } from '../lib/store'
+import { ActivityRow, upcoming } from './Activities'
+import { lastActivity } from './Community'
+import { byNewest } from './News'
 
-type Panel = 'available' | 'approved' | 'rejected'
-
-const panels: { id: Panel; title: string; fill: string }[] = [
-  { id: 'available', title: 'الخدمات المتاحة', fill: 'bg-ksu' },
-  { id: 'approved', title: 'الخدمات الحاصل عليها', fill: 'bg-ok' },
-  { id: 'rejected', title: 'الطلبات المرفوضة', fill: 'bg-bad' },
-]
-
-function Update({ to, icon, iconClass, title, text, tone }: { to: string; icon: ReactNode; iconClass: string; title: string; text: string; tone?: 'bad' }) {
+/** مربع قسم: لونه ثابت، ومحتواه آخر ما حدث في القسم */
+function Tile({ section, to, label, title, meta, i, className }: { section: SectionId; to: string; label: string; title: string; meta: string; i: number; className?: string }) {
+  const { tone, icon: Icon } = sections[section]
+  const t = toneCls[tone]
   return (
-    <Link
-      to={to}
-      className={cx(
-        'flex min-h-18 items-center gap-3 rounded-3xl p-4 text-sm transition active:scale-[0.99]',
-        tone === 'bad' ? 'border border-bad-ink/25 bg-bad-50' : 'bg-card shadow-soft',
-      )}
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 24, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', bounce: 0.4, duration: 0.7, delay: 0.08 + i * 0.07 }}
+      whileHover="hover"
+      whileTap={{ scale: 0.96 }}
     >
-      <span className={cx('grid size-10 shrink-0 place-items-center rounded-full', iconClass)} aria-hidden>
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <b className={cx('block', tone === 'bad' && 'text-bad-ink')}>{title}</b>
-        <span className="block text-muted">{text}</span>
-      </span>
-      <ChevronLeft size={18} className={tone === 'bad' ? 'text-bad-ink' : 'text-muted'} aria-hidden />
-    </Link>
+      <Link to={to} className={cx('relative flex h-full min-h-44 flex-col overflow-hidden rounded-card p-5', t.tint)}>
+        <span className={cx('flex items-center justify-between text-sm font-bold', t.ink)}>
+          {label}
+          <motion.span aria-hidden variants={{ hover: { rotate: -14, scale: 1.25 } }} transition={{ type: 'spring', stiffness: 400, damping: 9 }}>
+            <Icon size={24} />
+          </motion.span>
+        </span>
+        <span className="mt-auto line-clamp-3 pt-6 leading-relaxed font-bold">{title}</span>
+        <span className="mt-1 text-xs text-ink/75">{meta}</span>
+      </Link>
+    </motion.div>
   )
 }
 
+function Todo({ to, title, text, urgent }: { to: string; title: string; text: string; urgent?: boolean }) {
+  return (
+    <li>
+      <Link to={to} className={cx('flex min-h-18 items-center gap-3 rounded-card p-4 transition hover:-translate-x-1 active:scale-[0.98]', urgent ? 'bg-bad-50' : 'bg-card shadow-soft')}>
+        <span className="min-w-0 flex-1">
+          <span className={cx('block font-semibold', urgent && 'text-bad-ink')}>{title}</span>
+          <span className="block truncate text-sm text-muted">{text}</span>
+        </span>
+        <ChevronLeft size={18} className="shrink-0 text-muted" aria-hidden />
+      </Link>
+    </li>
+  )
+}
+
+const More = ({ to, children }: { to: string; children: ReactNode }) => (
+  <Link to={to} className="group flex min-h-11 items-center gap-1 text-sm font-semibold text-ksu-ink">
+    {children} <ArrowLeft size={16} className="transition group-hover:-translate-x-1" aria-hidden />
+  </Link>
+)
+
+function greeting() {
+  const h = new Date().getHours()
+  return h >= 4 && h < 12 ? 'صباح الخير' : 'مساء الخير'
+}
+
 export default function Home() {
-  const { student, requests } = useStore()
-  const [open, setOpen] = useState<Panel | null>(null)
-  const uid = useId()
+  const { student, requests, posts, topics, ideas, polls } = useStore()
   if (!student) return null
 
   const following = requests.filter((r) => isOpen(r.status) && r.status !== 'returned')
   const needsFix = requests.find((r) => r.status === 'returned')
   const toRate = requests.find((r) => r.status === 'approved' && !r.rating)
-  const available = services.filter((s) => !s.blockedReason)
-
-  const chips: Record<Panel, { key: string; label: string; to: string }[]> = {
-    available: available.slice(0, 5).map((s) => ({ key: String(s.id), label: s.name, to: `/new?service=${s.id}` })),
-    approved: requests
-      .filter((r) => r.status === 'approved')
-      .slice(0, 5)
-      .map((r) => ({ key: String(r.id), label: r.serviceName, to: `/requests?open=${r.id}` })),
-    rejected: requests
-      .filter((r) => r.status === 'rejected')
-      .slice(0, 5)
-      .map((r) => ({ key: String(r.id), label: r.serviceName, to: `/requests?open=${r.id}` })),
-  }
-  const counts: Record<Panel, number> = {
-    available: available.length,
-    approved: requests.filter((r) => r.status === 'approved').length,
-    rejected: requests.filter((r) => r.status === 'rejected').length,
-  }
-  const more: Record<Panel, string> = { available: '/new', approved: '/requests?tab=approved', rejected: '/requests?tab=rejected' }
-  const hasUpdates = needsFix || following.length > 0 || toRate
+  const news = posts.filter((p) => p.published && p.type !== 'activity').sort(byNewest)[0]
+  const events = upcoming(posts)
+  const talk = topics.filter((t) => !t.hidden).sort((a, b) => lastActivity(b).localeCompare(lastActivity(a)))[0]
+  const idea = [...ideas].sort((a, b) => b.votes - a.votes)[0]
+  const poll = polls.find((p) => p.active)
+  const count = (s: string) => requests.filter((r) => r.status === s).length
+  const todo = Number(!!needsFix) + following.length
 
   return (
-    <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[1fr_1.2fr] lg:items-start lg:gap-x-10 lg:gap-y-6">
-      <h1 id="page-title" tabIndex={-1} className="sr-only">
-        الرئيسية
-      </h1>
-
-      {/* بطاقة الطالب */}
-      <Link to="/info" className="block rounded-full lg:col-start-1 lg:row-start-1" aria-label={`${student.name} – عرض بيانات الطالب`}>
-        <Card className="flex items-center gap-4 rounded-full py-3 ps-3 pe-5 transition active:scale-[0.99]">
-          <Avatar name={student.name} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-xl font-bold text-ksu-ink">{student.name}</div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-              <span dir="ltr" className="tabular-nums">
-                {student.id}
-              </span>
-              <span aria-hidden>·</span>
-              <span className="font-semibold text-ok-ink">{student.status}</span>
+    <div className="space-y-10">
+      <section className="grid gap-3 lg:grid-cols-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: 'spring', bounce: 0.35, duration: 0.6 }}
+          className="relative overflow-hidden on-blue rounded-card bg-[linear-gradient(135deg,#0a7cb3,#075f8b)] p-6 sm:p-8 lg:col-span-4"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 id="page-title" tabIndex={-1} className="text-3xl leading-snug font-bold outline-none">
+                {greeting()}، {student.name.split(' ')[0]}
+              </h1>
+              <p className="mt-1">{plural(todo, ['كل طلباتك منتهية، يومك خفيف.', 'عندك طلب واحد قيد المتابعة.', 'عندك طلبان قيد المتابعة.', 'طلبات قيد المتابعة.', 'طلبًا قيد المتابعة.'])}</p>
+            </div>
+            <Yosr onBlue className="size-20 shrink-0 sm:size-24" />
+          </div>
+          <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <Link to="/new" className="group flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white px-8 text-lg font-bold text-[#0a6a99] transition hover:-translate-y-0.5 active:scale-95">
+              <Plus size={22} strokeWidth={3} className="transition-transform duration-300 group-hover:rotate-90" aria-hidden /> طلب جديد
+            </Link>
+            <div className="grid grid-cols-3 gap-6 sm:flex sm:gap-10">
+              {[
+                { to: '/new', label: 'خدمات متاحة', n: services.filter((s) => !s.blockedReason).length },
+                { to: '/requests?tab=approved', label: 'طلبات معتمدة', n: count('approved') },
+                { to: '/requests?tab=rejected', label: 'طلبات مرفوضة', n: count('rejected') },
+              ].map((s) => (
+                <Link key={s.label} to={s.to} className="flex flex-col">
+                  <span className="text-2xl font-bold tabular-nums">{s.n}</span>
+                  <span className="text-xs">{s.label}</span>
+                </Link>
+              ))}
             </div>
           </div>
-          <ChevronLeft className="shrink-0 text-muted" aria-hidden />
-        </Card>
-      </Link>
+        </motion.div>
+      </section>
 
-      {/* الكبسولات الرئيسية */}
-      <div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        {panels.map((p) => {
-          const expanded = open === p.id
-          const list = chips[p.id]
-          const regionId = `${uid}-${p.id}`
-          return (
-            <motion.div
-              layout
-              key={p.id}
-              className={cx('overflow-hidden rounded-pill', expanded && 'bg-card shadow-soft')}
-              transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}
-            >
-              <motion.button
-                layout="position"
-                onClick={() => setOpen(expanded ? null : p.id)}
-                aria-expanded={expanded}
-                aria-controls={regionId}
-                className={cx(p.fill, 'flex h-20 w-full items-center justify-center gap-2.5 rounded-pill text-xl font-bold text-white transition active:scale-[0.99]', expanded && 'rounded-b-none')}
-              >
-                {p.title}
-                <span className="rounded-full bg-white/20 px-2 text-sm tabular-nums">
-                  {counts[p.id]}
-                </span>
-                <ChevronDown size={20} aria-hidden className={cx('transition-transform', expanded && 'rotate-180')} />
-              </motion.button>
-              <AnimatePresence initial={false}>
-                {expanded && (
-                  <motion.div id={regionId} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28 }}>
-                    <ul className="flex flex-col items-center gap-2.5 px-5 pt-5 pb-6">
-                      {list.length === 0 && <li className="py-2 text-sm text-muted">لا توجد عناصر 🎉</li>}
-                      {list.map((c) => (
-                        <li key={c.key} className="max-w-full">
-                          <Link to={c.to} className={cx(p.fill, 'flex min-h-11 max-w-full items-center truncate rounded-full px-5 text-sm font-semibold text-white transition hover:brightness-110 active:scale-95')}>
-                            {c.label}
-                          </Link>
-                        </li>
-                      ))}
-                      <li className="mt-1">
-                        <Link to={more[p.id]} className="flex min-h-11 items-center rounded-full bg-ink/5 px-6 text-sm font-bold hover:bg-ink/10">
-                          المزيد
-                        </Link>
-                      </li>
-                    </ul>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          )
-        })}
+      <section aria-label="آخر المستجدات" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {news && <Tile i={0} section="news" to={`/news/${news.id}`} label="آخر الأخبار" title={news.title} meta="اقرأ الخبر" className="col-span-2" />}
+        {talk && <Tile i={1} section="community" to={`/community/${talk.id}`} label="المنتدى" title={talk.title} meta={nReplies(talk.replies.filter((r) => !r.hidden).length)} />}
+        {idea && <Tile i={2} section="ideas" to="/ideas" label="الأفكار" title={idea.title} meta={nVotes(idea.votes)} />}
+      </section>
 
-        <Link
-          to="/new"
-          className="!mt-7 flex h-24 items-center justify-center gap-4 rounded-pill bg-ok text-3xl font-bold text-white shadow-ok transition hover:bg-ok-600 active:scale-[0.98]"
-        >
-          <span className="grid size-13 place-items-center rounded-full bg-white text-ok" aria-hidden>
-            <Plus size={34} strokeWidth={3.2} />
-          </span>
-          طلب جديد
-        </Link>
-      </div>
-
-      {/* تحديثات ذكية بدل النوافذ المنبثقة */}
-      {hasUpdates && (
-        <section aria-labelledby={`${uid}-updates`} className="lg:col-start-1 lg:row-start-2">
-          <SectionTitle>
-            <span id={`${uid}-updates`}>تحديثات تهمّك</span>
-          </SectionTitle>
-          <div className="space-y-3">
-            {needsFix && (
-              <Update
-                to={`/requests?open=${needsFix.id}`}
-                tone="bad"
-                icon={<TriangleAlert size={20} />}
-                iconClass="bg-card text-bad-ink"
-                title="طلب يحتاج تعديل"
-                text={`${needsFix.serviceName} · اطّلع على ملاحظة الموظف`}
-              />
-            )}
-            {following.length > 0 && (
-              <Update
-                to="/requests"
-                icon={<Clock size={20} />}
-                iconClass="bg-warn-50 text-warn-ink"
-                title={`${following.length} طلب قيد المتابعة`}
-                text={`آخرها: ${following[0].serviceName}`}
-              />
-            )}
-            {toRate && (
-              <Update
-                to={`/requests?open=${toRate.id}`}
-                icon={<Star size={20} className="fill-current" />}
-                iconClass="bg-warn-50 text-warn-ink"
-                title={`قيّم خدمة ${toRate.serviceName}`}
-                text="رأيك يساعدنا نحسّن الخدمة · 5 ثوانٍ فقط"
-              />
-            )}
-          </div>
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
+        <section className="min-w-0">
+          <SectionTitle action={<More to="/activities">كل الأنشطة</More>}>لا يفوتك</SectionTitle>
+          <ul className="space-y-3">
+            {events.slice(0, 2).map((p, i) => (
+              <ActivityRow key={p.id} p={p} i={i} />
+            ))}
+          </ul>
+          {events.length === 0 && <p className="text-sm text-muted">لا توجد أنشطة قادمة حاليًا.</p>}
         </section>
-      )}
+
+        <div className="min-w-0 space-y-10">
+          {(needsFix || following.length > 0 || toRate) && (
+            <section>
+              <SectionTitle>يحتاج متابعتك</SectionTitle>
+              <ul className="space-y-3">
+                {needsFix && <Todo urgent to={`/requests?open=${needsFix.id}`} title="طلب يحتاج تعديل" text={needsFix.serviceName} />}
+                {following.length > 0 && <Todo to="/requests" title={`طلبات قيد المتابعة: ${following.length}`} text={`آخرها: ${following[0].serviceName}`} />}
+                {toRate && <Todo to={`/requests?open=${toRate.id}`} title="قيّم خدمة حصلت عليها" text={toRate.serviceName} />}
+              </ul>
+            </section>
+          )}
+        </div>
+        {poll && (
+          <div className="lg:col-span-2">
+            <PollCard poll={poll} />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
