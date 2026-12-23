@@ -6,6 +6,7 @@ import { useDialog } from '../lib/a11y'
 import { statusMeta } from '../lib/format'
 import { sections, toneCls, toneFor, type SectionId } from '../lib/sections'
 import { Yosr, type Pose } from './Yosr'
+import { useMotionPref, type MotionMode } from '../lib/motion-pref'
 import { useTheme, type ThemeMode } from '../lib/theme'
 import type { RequestStatus } from '../data/types'
 
@@ -300,30 +301,24 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   )
 }
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div className={cx('skeleton rounded-2xl', className)} aria-hidden />
-}
-
 const themeItems: { value: ThemeMode; label: string; icon: ReactNode }[] = [
   { value: 'light', label: 'فاتح', icon: <Sun size={17} aria-hidden /> },
   { value: 'dark', label: 'داكن', icon: <Moon size={17} aria-hidden /> },
   { value: 'system', label: 'تلقائي', icon: <Monitor size={17} aria-hidden /> },
 ]
 
-/** اختيار المظهر: فاتح / داكن / تلقائي */
-export function ThemeSwitch({ className }: { className?: string }) {
-  const { mode, setMode } = useTheme()
+function Switcher<T extends string>({ label, value, onChange, items, className }: { label: string; value: T; onChange: (v: T) => void; items: { value: T; label: string; icon?: ReactNode }[]; className?: string }) {
   return (
-    <div role="radiogroup" aria-label="المظهر" className={cx('flex gap-1 rounded-xl bg-ink/5 p-1', className)}>
-      {themeItems.map((it) => (
+    <div role="radiogroup" aria-label={label} className={cx('flex gap-1 rounded-xl bg-ink/5 p-1', className)}>
+      {items.map((it) => (
         <button
           key={it.value}
           role="radio"
-          aria-checked={mode === it.value}
-          onClick={() => setMode(it.value)}
+          aria-checked={value === it.value}
+          onClick={() => onChange(it.value)}
           className={cx(
             'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition',
-            mode === it.value ? 'bg-card text-ink shadow-soft' : 'text-muted hover:text-ink',
+            value === it.value ? 'bg-card text-ink shadow-soft' : 'text-muted hover:text-ink',
           )}
         >
           {it.icon}
@@ -331,6 +326,32 @@ export function ThemeSwitch({ className }: { className?: string }) {
         </button>
       ))}
     </div>
+  )
+}
+
+/** اختيار المظهر: فاتح / داكن / تلقائي */
+export function ThemeSwitch({ className }: { className?: string }) {
+  const { mode, setMode } = useTheme()
+  return <Switcher label="المظهر" value={mode} onChange={setMode} items={themeItems} className={className} />
+}
+
+/** اختيار الحركة: يتقدم على إعداد الجهاز */
+export function MotionSwitch() {
+  const { mode, deviceStill, setMode } = useMotionPref()
+  return (
+    <>
+      <Switcher<MotionMode>
+        label="الحركة"
+        value={mode}
+        onChange={setMode}
+        items={[
+          { value: 'on', label: 'تشغيل' },
+          { value: 'off', label: 'إيقاف' },
+          { value: 'system', label: 'حسب الجهاز' },
+        ]}
+      />
+      {mode === 'system' && deviceStill && <p className="mt-2 text-xs text-muted">الحركة متوقفة في إعدادات جهازك. اختر «تشغيل» لتراها في يُسر.</p>}
+    </>
   )
 }
 

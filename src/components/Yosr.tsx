@@ -1,5 +1,6 @@
-import { motion, useReducedMotion, useSpring } from 'motion/react'
+import { motion, useSpring } from 'motion/react'
 import { useEffect, useId, useRef } from 'react'
+import { useMotionPref } from '../lib/motion-pref'
 
 /** wave ترحيب · celebrate نجاح · think بحث بلا نتائج · document طلبات · point توجيه لزر · sleep لا جديد */
 export type Pose = 'wave' | 'celebrate' | 'think' | 'document' | 'point' | 'sleep'
@@ -28,7 +29,7 @@ const confetti: [x: number, y: number, w: number, h: number, turn: number, green
 export function Yosr({ pose = 'wave', className }: { pose?: Pose; className?: string }) {
   const ref = useRef<SVGSVGElement>(null)
   const id = useId()
-  const still = useReducedMotion()
+  const { still } = useMotionPref()
   const x = useSpring(0, { stiffness: 180, damping: 18 })
   const y = useSpring(0, { stiffness: 180, damping: 18 })
   const asleep = pose === 'sleep'

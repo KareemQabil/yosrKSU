@@ -1,60 +1,67 @@
 import '@fontsource-variable/alexandria'
 import './index.css'
-import { MotionConfig } from 'motion/react'
-import { lazy, StrictMode, Suspense } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AppShell, { DemoStrip } from './components/AppShell'
-import { Skeleton } from './components/ui'
+import { Loader, preloadLottie } from './components/Lottie'
+import { MotionProvider, useMotionPref } from './lib/motion-pref'
 import { StoreProvider, useStore } from './lib/store'
 import { ThemeProvider } from './lib/theme'
 import { ToastProvider } from './lib/toast'
+
 import Activities, { ActivityPage } from './pages/Activities'
-import Appointments from './pages/Appointments'
-import Care from './pages/Care'
 import Community, { TopicPage } from './pages/Community'
 import Documents from './pages/Documents'
-import Guide from './pages/Guide'
 import Home from './pages/Home'
-import Ideas from './pages/Ideas'
 import Journey from './pages/Journey'
 import Login from './pages/Login'
-import NewRequest from './pages/NewRequest'
 import News, { NewsPost } from './pages/News'
-import Notifications from './pages/Notifications'
-import Personal from './pages/Personal'
-import Requests from './pages/Requests'
-import { Certificates, Notes } from './pages/Simple'
 import Stipend from './pages/Stipend'
-import StudentInfo from './pages/StudentInfo'
 
-// لوحة التحكم تُحمّل للمشرف فقط
+// ما لا تحتاجه الرئيسية يُحمّل عند فتحه، ولوحة التحكم للموظف فقط
+const Appointments = lazy(() => import('./pages/Appointments'))
+const Care = lazy(() => import('./pages/Care'))
+const Certificates = lazy(() => import('./pages/Simple').then((m) => ({ default: m.Certificates })))
+const Guide = lazy(() => import('./pages/Guide'))
+const Ideas = lazy(() => import('./pages/Ideas'))
+const NewRequest = lazy(() => import('./pages/NewRequest'))
+const Notes = lazy(() => import('./pages/Simple').then((m) => ({ default: m.Notes })))
+const Notifications = lazy(() => import('./pages/Notifications'))
+const Personal = lazy(() => import('./pages/Personal'))
+const Requests = lazy(() => import('./pages/Requests'))
+const StudentInfo = lazy(() => import('./pages/StudentInfo'))
 const Admin = lazy(() => import('./admin/Admin'))
 
 function Loading() {
   return (
-    <div className="min-h-dvh" aria-busy="true">
+    <div className="flex min-h-dvh flex-col">
       <DemoStrip />
-      <span className="sr-only" role="status">
-        جارٍ التحميل…
-      </span>
-      <div className="px-3 pt-3">
-        <Skeleton className="mx-auto h-16 max-w-6xl rounded-card" />
-      </div>
-      <div className="mx-auto max-w-xl space-y-4 px-4 pt-6">
-        <Skeleton className="h-20 rounded-card" />
-        <Skeleton className="h-20 rounded-card" />
-        <Skeleton className="h-20 rounded-card" />
-        <Skeleton className="h-20 rounded-card" />
-      </div>
+      <Loader className="flex-1 pb-24" />
     </div>
   )
 }
 
+/** أول دخول: يبقى يُسر لحظة كاملة بدل ومضة خاطفة. لا انتظار إضافي لمن أوقف الحركة */
+function useWelcome(authed: boolean) {
+  const { still } = useMotionPref()
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!authed) return setShown(false)
+    const t = window.setTimeout(() => setShown(true), still ? 0 : 1100)
+    return () => window.clearTimeout(t)
+  }, [authed, still])
+  return shown
+}
+
 function App() {
   const { authed, ready, role } = useStore()
+  const welcomed = useWelcome(authed)
+  useEffect(() => {
+    if (welcomed) preloadLottie()
+  }, [welcomed])
   if (!authed) return <Login />
-  if (!ready) return <Loading />
+  if (!ready || !welcomed) return <Loading />
   if (role === 'admin')
     return (
       <Suspense fallback={<Loading />}>
@@ -63,6 +70,7 @@ function App() {
     )
   return (
     <AppShell>
+      <Suspense fallback={<Loader className="min-h-[60dvh]" />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/info" element={<StudentInfo />} />
@@ -88,13 +96,14 @@ function App() {
         <Route path="/certificates" element={<Certificates />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </AppShell>
   )
 }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <MotionConfig reducedMotion="user">
+    <MotionProvider>
       <ThemeProvider>
         <ToastProvider>
           <BrowserRouter>
@@ -104,6 +113,6 @@ createRoot(document.getElementById('root')!).render(
           </BrowserRouter>
         </ToastProvider>
       </ThemeProvider>
-    </MotionConfig>
+    </MotionProvider>
   </StrictMode>,
 )

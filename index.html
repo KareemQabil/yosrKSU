@@ -13,6 +13,8 @@
           var dark = m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
           if (dark) document.documentElement.classList.add('dark')
           document.querySelector('meta[name=theme-color]').content = dark ? '#0e1215' : '#f7f8f9'
+          var mo = localStorage.getItem('yosr-motion')
+          document.documentElement.dataset.motion = mo === 'on' || mo === 'off' ? mo : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on'
         } catch (e) {}
       })()
     </script>
@@ -23,10 +25,18 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <style>
+      /* يظهر قبل وصول ملفات التطبيق، ثم يستبدله React */
+      .boot { display: grid; place-items: center; min-height: 100dvh; background: #f7f8f9 }
+      .dark .boot { background: #0e1215 }
+      .boot img { width: 72px; height: 72px; animation: boot 1s ease-in-out infinite alternate }
+      [data-motion='off'] .boot img { animation: none }
+      @keyframes boot { to { transform: translateY(-10px) } }
+    </style>
     <title>يُسر · نموذج تجريبي</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot"><img src="/icon.svg" alt="يُسر، جارٍ التحميل" /></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

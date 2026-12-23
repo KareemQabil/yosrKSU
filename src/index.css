@@ -213,30 +213,12 @@
   50% { transform: translateY(12px) rotate(40deg); }
 }
 
-/* Skeleton shimmer */
-@keyframes shimmer {
-  100% {
-    transform: translateX(-100%);
-  }
-}
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
-}
-.skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(100%);
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-card) 60%, transparent), transparent);
-  animation: shimmer 1.4s infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+/* data-motion: اختيار الطالب من صفحة «شخصي»، وإلا فإعداد الجهاز (lib/motion-pref.tsx) */
+[data-motion='off'] {
+  &,
+  & *,
+  & *::before,
+  & *::after {
     /* none وليس مدة قصيرة: مدة على كل العناصر تجعل لون النص الموروث يتأخر عند تبديل المظهر */
     animation: none !important;
     transition: none !important;

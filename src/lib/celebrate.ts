@@ -1,8 +1,10 @@
+import { isStill } from './motion-pref'
+
 const colors = ['#0a7cb3', '#16a3dd', '#8fd3f4', '#0a4a6e', '#00bf4f']
 
 /** قصاصات ملوّنة تنطلق من العنصر المضغوط. لا تعمل مع «تقليل الحركة» */
 export function celebrate(from: Element, count = 26) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (isStill()) return
   const box = from.getBoundingClientRect()
   const layer = document.createElement('div')
   layer.setAttribute('aria-hidden', 'true')

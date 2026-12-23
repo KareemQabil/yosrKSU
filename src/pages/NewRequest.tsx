@@ -3,10 +3,12 @@ import { BedDouble, BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert, Gra
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Btn, Card, ChoiceChips, cx, PageTitle, Sheet } from '../components/ui'
-import { categories, serviceById, services } from '../data/services'
+import { categories, deptOfService, serviceById, services } from '../data/services'
 import type { FormField, Service, ServiceCategory, StudentRequest } from '../data/types'
 import { isOpen } from '../lib/format'
+import { Lottie } from '../components/Lottie'
 import { Yosr } from '../components/Yosr'
+import { depts } from '../data/departments'
 import { celebrate } from '../lib/celebrate'
 import { useStore } from '../lib/store'
 
@@ -267,6 +269,16 @@ function RequestForm({ service, duplicate, onBack, onSubmit }: { service: Servic
   const missing = service.fields.filter((f) => f.required && !answers[f.key])
   const set = (k: string, v: string) => setAnswers((a) => ({ ...a, [k]: v }))
 
+  if (busy)
+    return (
+      <div className="flex min-h-[60dvh] flex-col items-center justify-center text-center">
+        <Lottie name="send" className="h-52 w-72" />
+        <p role="status" className="mt-4 font-bold">
+          {service.workflow ? `نرسل طلبك إلى ${service.workflow.length} إدارات` : `نرسل طلبك إلى ${depts[deptOfService(service.id)].name}`}
+        </p>
+      </div>
+    )
+
   return (
     <div className="mx-auto max-w-2xl">
       <button onClick={onBack} className="mb-3 inline-flex min-h-11 items-center gap-1 rounded-full pe-3 text-sm font-semibold text-ksu-ink">
@@ -318,8 +330,8 @@ function RequestForm({ service, duplicate, onBack, onSubmit }: { service: Servic
             أكمل الحقول المطلوبة ({missing.length})
           </p>
         )}
-        <Btn type="submit" disabled={busy} aria-busy={busy} className="w-full">
-          {busy ? 'جارٍ الإرسال…' : 'إرسال الطلب'}
+        <Btn type="submit" className="w-full">
+          إرسال الطلب
         </Btn>
       </form>
     </div>

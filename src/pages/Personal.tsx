@@ -1,6 +1,6 @@
 import { Globe, Landmark, LogOut, Mail, MapPin, Phone, RotateCcw, UserRound } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Avatar, Card, PageTitle, SectionTitle, ThemeSwitch } from '../components/ui'
+import { Avatar, Card, PageTitle, MotionSwitch, SectionTitle, ThemeSwitch } from '../components/ui'
 import { useStore } from '../lib/store'
 import { useToast } from '../lib/toast'
 
@@ -46,6 +46,11 @@ export default function Personal() {
       <section>
         <SectionTitle>المظهر</SectionTitle>
         <ThemeSwitch />
+      </section>
+
+      <section>
+        <SectionTitle>الحركة</SectionTitle>
+        <MotionSwitch />
       </section>
 
       <section>

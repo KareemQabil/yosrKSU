@@ -131,7 +131,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <Link to="/notifications" aria-label={`الإشعارات${newCount ? `، ${newCount} غير مقروءة` : ''}`} className="relative ms-auto grid size-11 place-items-center rounded-full hover:bg-ink/10">
-            <Bell size={21} strokeWidth={1.8} aria-hidden />
+            {/* يهتز عند وصول إشعار جديد */}
+            <motion.span key={newCount} className="origin-top" animate={newCount ? { rotate: [0, 16, -13, 9, -5, 0] } : undefined} transition={{ duration: 0.7, delay: 0.3 }}>
+              <Bell size={21} strokeWidth={1.8} aria-hidden />
+            </motion.span>
             {newCount > 0 && (
               <span aria-hidden className="absolute top-1.5 left-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-bad px-1 text-[11px] font-bold text-white tabular-nums">
                 {newCount}

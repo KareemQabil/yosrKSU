@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { CircleCheck } from 'lucide-react'
+import { Lottie } from '../components/Lottie'
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
 
 const Ctx = createContext<(msg: string) => void>(() => {})
@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               exit={{ opacity: 0, y: 16 }}
               className="mb-2 flex items-center gap-2 rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-canvas shadow-lg"
             >
-              <CircleCheck size={18} aria-hidden />
+              <Lottie name="success" loop={false} className="size-6 shrink-0" />
               {msg}
             </motion.div>
           )}
