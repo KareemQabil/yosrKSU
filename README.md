@@ -8,6 +8,8 @@
 
 **In English:** Yosr is an unofficial, mobile-first redesign of a university's services for international students, with a control panel for staff. Built with React 19, TypeScript and Tailwind CSS. All data is made up, and there is no server yet.
 
+[جرّب النموذج / Try it](https://yosr-ksu.vercel.app) · تصميم وتطوير [كريم قابيل](https://kareemqabil.com)
+
 <table>
   <tr>
     <td><img src="docs/images/journey.webp" alt="رحلتي: خطوات الطالب من قبل الوصول"></td>
