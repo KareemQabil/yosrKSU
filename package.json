@@ -11,15 +11,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/KareemQabil/yosrksu.git"
+    "url": "git+https://github.com/KareemQabil/yosrKSU.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Kareem Qabil",
+  "license": "UNLICENSED",
   "bugs": {
-    "url": "https://github.com/KareemQabil/yosrksu/issues"
+    "url": "https://github.com/KareemQabil/yosrKSU/issues"
   },
-  "homepage": "https://github.com/KareemQabil/yosrksu#readme",
+  "homepage": "https://github.com/KareemQabil/yosrKSU#readme",
   "dependencies": {
     "@fontsource-variable/alexandria": "^5.3.1",
     "lottie-web": "^5.13.0",

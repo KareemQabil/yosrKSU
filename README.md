@@ -1,9 +1,28 @@
-# يُسر · نموذج إعادة تصميم (Mobile-first)
+<img src="docs/images/hero.webp" alt="ثلاث شاشات من يُسر على الجوال" width="100%">
 
-نموذج تصميم **مبدئي وغير رسمي** لإعادة تصميم منصة «يُسر» لخدمات الطلبة الدوليين، مبني على بروتوتايب Figma (YOSR | KSU1447).
-الهدف: عرض تجربة أسهل وأسرع على الجوال، ثم مناقشة الدمج مع المنصة الحالية مع عمادة تقنية المعلومات.
+# يُسر
 
-> ⚠️ جميع البيانات في هذا النموذج **وهمية** (`src/data/mock.ts`). لا يطلب النموذج أي بيانات دخول، ولا يتصل بأي نظام للجامعة.
+خدمات الطلاب الدوليين في مكان واحد، مصممة للجوال أولاً: الطلبات، والوثائق، والمكافآت، والمواعيد، والمنتدى. ومعها لوحة تحكم للموظفين.
+
+> **نموذج غير رسمي ببيانات وهمية.** لا يتبع أي جامعة، ولا يتصل بأي نظام جامعي، ولا يطلب بيانات دخول. انطلق التصميم من بروتوتايب Figma بعنوان YOSR | KSU1447.
+
+**In English:** Yosr is an unofficial, mobile-first redesign of a university's services for international students, with a control panel for staff. Built with React 19, TypeScript and Tailwind CSS. All data is made up, and there is no server yet.
+
+<table>
+  <tr>
+    <td><img src="docs/images/journey.webp" alt="رحلتي: خطوات الطالب من قبل الوصول"></td>
+    <td><img src="docs/images/requests.webp" alt="طلباتي وحالة كل طلب"></td>
+    <td><img src="docs/images/stipend.webp" alt="مكافآتي وسبب إيقاف أي دفعة"></td>
+    <td><img src="docs/images/community.webp" alt="المنتدى"></td>
+  </tr>
+  <tr>
+    <td align="center">رحلتي</td><td align="center">طلباتي</td><td align="center">مكافآتي</td><td align="center">المنتدى</td>
+  </tr>
+</table>
+
+لوحة الموظفين تعرض المتأخر أولاً، وتقيس المدة في كل إدارة:
+
+<img src="docs/images/reports.webp" alt="تقارير لوحة التحكم" width="100%">
 
 ## الشاشات
 
@@ -89,8 +108,7 @@ npm run build     # يبني إلى dist/
 
 React 19 + Vite + TypeScript + Tailwind CSS v4 + Motion · خط Alexandria · RTL بالكامل · PWA (يمكن إضافته للشاشة الرئيسية).
 
-**ليش مش React Native؟** النموذج لازم يشتغل كرابط على Vercel ويتفتح من أي جوال بدون تثبيت، وده أسهل وأسرع بـ React للويب.
-الكود مقسوم بحيث طبقة البيانات (`src/api`, `src/data/types.ts`) تتنقل كما هي لتطبيق React Native/Expo لاحقاً لو قررنا نعمل تطبيق متاجر.
+طبقة البيانات (`src/api` و`src/data/types.ts`) منفصلة عن الواجهة، فيمكن نقلها كما هي إلى تطبيق React Native لاحقاً.
 
 ## النشر
 
